@@ -132,7 +132,6 @@ Table usuario {
   password_hash varchar(255) [not null, note: 'BCrypt']
   fecha_nacimiento date [note: 'Opcional']
   rol_id "bigint unsigned" [not null]
-  region_id int [not null]
   comuna_id int [not null]
   direccion varchar(300) [not null]
   telefono varchar(15)
@@ -143,11 +142,10 @@ Table usuario {
 
   indexes {
     rol_id
-    region_id
     comuna_id
   }
 
-  Note: 'El correo y el RUN son únicos. La baja es lógica con deleted_at.'
+  Note: 'El correo y el RUN son únicos. La región se obtiene desde comuna.region; no se duplica. La baja es lógica con deleted_at.'
 }
 
 // ------------------------------------------------------------
@@ -165,6 +163,7 @@ Table marca {
 Table genero {
   id "bigint unsigned" [pk, increment]
   nombre varchar(50) [not null, unique, note: 'Hombre, Mujer o Mixto']
+  orden int [not null, default: 0, note: 'Orden de las secciones en el catálogo']
   activo boolean [not null, default: true]
   created_at datetime [not null, default: `now()`]
   updated_at datetime [not null, default: `now()`]
@@ -173,16 +172,7 @@ Table genero {
 Table linea {
   id "bigint unsigned" [pk, increment]
   nombre varchar(100) [not null, unique, note: 'Formales, Formales Amaderados, Juveniles, Premium, Tops']
-  activo boolean [not null, default: true]
-  created_at datetime [not null, default: `now()`]
-  updated_at datetime [not null, default: `now()`]
-}
-
-Table categoria {
-  id "bigint unsigned" [pk, increment]
-  nombre varchar(100) [not null, unique, note: 'Sección comercial del catálogo, sin Tops']
-  slug varchar(120) [not null, unique]
-  orden int [not null, default: 0]
+  orden int [not null, default: 0, note: 'Orden de las secciones en el catálogo']
   activo boolean [not null, default: true]
   created_at datetime [not null, default: `now()`]
   updated_at datetime [not null, default: `now()`]
@@ -211,7 +201,6 @@ Table perfume {
   marca_id "bigint unsigned" [not null]
   genero_id "bigint unsigned" [not null]
   linea_id "bigint unsigned" [not null]
-  categoria_id "bigint unsigned" [note: 'NULL solo para fichas que existen únicamente en Tops']
   descripcion text
   temporada temporada [note: 'NULL si no está definida']
   activo boolean [not null, default: true]
@@ -227,10 +216,9 @@ Table perfume {
     marca_id
     genero_id
     linea_id
-    categoria_id
   }
 
-  Note: 'La familia olfativa principal vive en perfume_etiqueta (es_principal = true). No guarda pagina, fuente, ranking ni columna. El catálogo tiene 4 pares idénticos que comparten la clave de identidad (212 SEXY, 212 VIP ROSÉ, BIG PONY 4 y LADY BOSS); deben fusionarse según R8 antes del seed.'
+  Note: 'La familia olfativa principal vive en perfume_etiqueta (es_principal = true). La categoría se deriva de genero + linea; no se persiste. No guarda pagina, fuente, ranking ni columna. El catálogo tiene 4 pares idénticos que comparten la clave de identidad (212 SEXY, 212 VIP ROSÉ, BIG PONY 4 y LADY BOSS); deben fusionarse según R8 antes del seed.'
 }
 
 Table perfume_etiqueta {
@@ -363,7 +351,6 @@ Table pedido {
   cliente_nombre varchar(150) [not null]
   cliente_correo varchar(100) [not null]
   cliente_telefono varchar(15)
-  region_id int [not null]
   comuna_id int [not null]
   direccion_envio varchar(300) [not null, note: 'Copia congelada al momento de la compra']
   tipo_entrega tipo_entrega [not null]
@@ -378,10 +365,11 @@ Table pedido {
   indexes {
     estado
     usuario_id
-    region_id
     comuna_id
     created_at
   }
+
+  Note: 'La dirección y los totales se congelan. La región se obtiene desde comuna.region; no se duplica.'
 }
 
 Table pedido_item {
@@ -562,13 +550,11 @@ Table configuracion {
 Ref: comuna.region_id > region.id [delete: restrict]
 
 Ref: usuario.rol_id > rol.id [delete: restrict]
-Ref: usuario.region_id > region.id [delete: restrict]
 Ref: usuario.comuna_id > comuna.id [delete: restrict]
 
 Ref: perfume.marca_id > marca.id [delete: restrict]
 Ref: perfume.genero_id > genero.id [delete: restrict]
 Ref: perfume.linea_id > linea.id [delete: restrict]
-Ref: perfume.categoria_id > categoria.id [delete: restrict]
 
 Ref: perfume_etiqueta.perfume_id > perfume.id [delete: cascade]
 Ref: perfume_etiqueta.etiqueta_id > etiqueta.id [delete: restrict]
@@ -587,7 +573,6 @@ Ref: coleccion_item.coleccion_id > coleccion.id [delete: cascade]
 Ref: coleccion_item.perfume_id > perfume.id [delete: cascade]
 
 Ref: pedido.usuario_id > usuario.id [delete: set null]
-Ref: pedido.region_id > region.id [delete: restrict]
 Ref: pedido.comuna_id > comuna.id [delete: restrict]
 Ref: pedido_item.pedido_id > pedido.id [delete: cascade]
 Ref: pedido_item.producto_id > producto.id [delete: set null]
@@ -614,7 +599,6 @@ TableGroup catalogo_olfativo {
   marca
   genero
   linea
-  categoria
   etiqueta
   nota
   perfume

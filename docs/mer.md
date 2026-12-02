@@ -20,15 +20,15 @@
 
 | Elemento | Cantidad |
 |---|---:|
-| Tablas | 29 |
+| Tablas | 28 |
 | Enumeraciones | 9 |
-| Relaciones (`Ref`) | 36 |
+| Relaciones (`Ref`) | 33 |
 | Grupos visuales | 3 |
 
 Grupos:
 
-1. **Catálogo olfativo:** marcas, géneros, líneas, categorías, etiquetas, notas,
-   perfumes, imágenes, presentaciones y colecciones.
+1. **Catálogo olfativo:** marcas, géneros, líneas, etiquetas, notas, perfumes,
+   imágenes, presentaciones y colecciones.
 2. **Usuarios y comercio:** roles, ubicación, usuarios, pedidos, detalle y pagos.
 3. **Contenido y generador:** blogs, contacto, catálogos, bloques, archivos y
    configuración.
@@ -44,13 +44,11 @@ El **carrito no se persiste**: vive en `localStorage` y se revalida contra
 erDiagram
   region ||--o{ comuna : contiene
   rol ||--o{ usuario : asigna
-  region ||--o{ usuario : ubica
   comuna ||--o{ usuario : ubica
 
   marca ||--o{ perfume : fabrica
   genero ||--o{ perfume : clasifica
   linea ||--o{ perfume : agrupa
-  categoria ||--o{ perfume : seccion
   perfume ||--o{ perfume_etiqueta : tiene
   etiqueta ||--o{ perfume_etiqueta : aplica
   perfume ||--o{ perfume_nota : tiene
@@ -117,7 +115,6 @@ erDiagram
     varchar password_hash
     date fecha_nacimiento
     bigint rol_id FK
-    int region_id FK
     int comuna_id FK
     varchar direccion
     varchar telefono
@@ -131,7 +128,6 @@ erDiagram
     varchar cliente_nombre
     varchar cliente_correo
     varchar cliente_telefono
-    int region_id FK
     int comuna_id FK
     varchar direccion_envio
     enum tipo_entrega
@@ -165,7 +161,6 @@ erDiagram
 
   region ||--o{ comuna : contiene
   rol ||--o{ usuario : asigna
-  region ||--o{ usuario : ubica
   comuna ||--o{ usuario : ubica
   usuario ||--o{ pedido : realiza
   pedido ||--o{ pedido_item : contiene
@@ -177,7 +172,12 @@ Reglas:
 - Un usuario tiene **un solo rol**: `ADMINISTRADOR`, `VENDEDOR` o `CLIENTE`.
 - `run` se guarda normalizado (sin puntos ni guion, K mayúscula) y es único.
 - `correo` es único; los dominios permitidos se validan en la aplicación.
-- `pedido` congela los datos del cliente, la dirección y los totales.
+- `usuario` y `pedido` guardan solo `comuna_id`; la región se obtiene con
+  `comuna.region`. No se duplica `region_id` ni se permite un par
+  región/comuna incoherente.
+- `pedido` congela los datos del cliente, la dirección y los totales. La región
+  y la comuna se leen desde `comuna`; si más adelante se necesita el valor
+  histórico, se agrega un snapshot en una migración nueva.
 - `pedido_item` conserva nombre, SKU, presentación y precio históricos aunque el
   producto se elimine (`producto_id` pasa a `NULL`).
 - El stock se descuenta al aprobar el pago, no al crear el pedido.
@@ -198,17 +198,12 @@ erDiagram
   genero {
     bigint id PK
     varchar nombre UK
+    int orden
     boolean activo
   }
   linea {
     bigint id PK
     varchar nombre UK
-    boolean activo
-  }
-  categoria {
-    bigint id PK
-    varchar nombre UK
-    varchar slug UK
     int orden
     boolean activo
   }
@@ -229,7 +224,6 @@ erDiagram
     bigint marca_id FK
     bigint genero_id FK
     bigint linea_id FK
-    bigint categoria_id FK
     text descripcion
     enum temporada
     boolean activo
@@ -298,7 +292,6 @@ erDiagram
   marca ||--o{ perfume : fabrica
   genero ||--o{ perfume : clasifica
   linea ||--o{ perfume : agrupa
-  categoria ||--o{ perfume : seccion
   perfume ||--o{ perfume_etiqueta : tiene
   etiqueta ||--o{ perfume_etiqueta : aplica
   perfume ||--o{ perfume_nota : tiene
@@ -328,8 +321,12 @@ Reglas:
   `oferta_desde` y `oferta_hasta`.
 - `coleccion` y `coleccion_item` representan los Tops. Un perfume puede estar en
   varias colecciones y no se repite dentro de la misma.
-- `perfume.categoria_id` es nullable solo para fichas que existen únicamente en
-  Tops. No se inventa una categoría que el catálogo no tiene.
+- La categoría **no se persiste**: se deriva de `genero + linea`. El endpoint
+  `GET /categorias` la calcula y el orden de las secciones sale de
+  `genero.orden` y `linea.orden`.
+- Las fichas que existen únicamente en Tops no tienen sección comercial. Se
+  conservan su género y línea del dataset, pero su presencia se representa con
+  `coleccion_item`; el endpoint de categorías no inventa una sección para ellas.
 
 ---
 
@@ -458,28 +455,27 @@ Reglas:
 | 5 | `marca` | Casa comercial. |
 | 6 | `genero` | Hombre, Mujer, Mixto. |
 | 7 | `linea` | Formales, Formales Amaderados, Juveniles, Premium, Tops. |
-| 8 | `categoria` | Sección comercial del catálogo (sin Tops). |
-| 9 | `etiqueta` | Familia olfativa o descriptor. |
-| 10 | `nota` | Nota olfativa. |
-| 11 | `perfume` | Ficha central. |
-| 12 | `perfume_etiqueta` | Etiquetas ordenadas y familia principal. |
-| 13 | `perfume_nota` | Notas ordenadas. |
-| 14 | `imagen` | Activo de imagen compartido. |
-| 15 | `perfume_imagen` | Imagen principal y galería por perfume. |
-| 16 | `producto` | Presentación vendible con SKU, precio y stock. |
-| 17 | `coleccion` | Top o lista propia. |
-| 18 | `coleccion_item` | Perfumes ordenados de una colección. |
-| 19 | `pedido` | Cabecera de compra. |
-| 20 | `pedido_item` | Detalle histórico de la compra. |
-| 21 | `pago` | Transacción y auditoría del pago. |
-| 22 | `blog` | Artículo del blog. |
-| 23 | `blog_imagen` | Imagen principal y galería por blog. |
-| 24 | `mensaje_contacto` | Mensajes del formulario. |
-| 25 | `catalogo` | Configuración de un catálogo a generar. |
-| 26 | `catalogo_bloque` | Bloque del catálogo. |
-| 27 | `catalogo_bloque_item` | Selección manual de perfumes o productos. |
-| 28 | `catalogo_archivo` | PDF/PNG/ZIP generado. |
-| 29 | `configuracion` | Ajustes de tienda no secretos. |
+| 8 | `etiqueta` | Familia olfativa o descriptor. |
+| 9 | `nota` | Nota olfativa. |
+| 10 | `perfume` | Ficha central. |
+| 11 | `perfume_etiqueta` | Etiquetas ordenadas y familia principal. |
+| 12 | `perfume_nota` | Notas ordenadas. |
+| 13 | `imagen` | Activo de imagen compartido. |
+| 14 | `perfume_imagen` | Imagen principal y galería por perfume. |
+| 15 | `producto` | Presentación vendible con SKU, precio y stock. |
+| 16 | `coleccion` | Top o lista propia. |
+| 17 | `coleccion_item` | Perfumes ordenados de una colección. |
+| 18 | `pedido` | Cabecera de compra. |
+| 19 | `pedido_item` | Detalle histórico de la compra. |
+| 20 | `pago` | Transacción y auditoría del pago. |
+| 21 | `blog` | Artículo del blog. |
+| 22 | `blog_imagen` | Imagen principal y galería por blog. |
+| 23 | `mensaje_contacto` | Mensajes del formulario. |
+| 24 | `catalogo` | Configuración de un catálogo a generar. |
+| 25 | `catalogo_bloque` | Bloque del catálogo. |
+| 26 | `catalogo_bloque_item` | Selección manual de perfumes o productos. |
+| 27 | `catalogo_archivo` | PDF/PNG/ZIP generado. |
+| 28 | `configuracion` | Ajustes de tienda no secretos. |
 
 ### Enumeraciones
 
@@ -511,30 +507,34 @@ Reglas:
 3. **`region` y `comuna` usan `INT`.** Su PK es el código oficial (región 1–16 y
    CUT de la comuna), no un autoincremental. El resto de las tablas usa
    `BIGINT UNSIGNED AUTO_INCREMENT`.
-4. **`perfume.categoria_id` nullable.** Los Tops no son categorías; las fichas
-   que solo existen en Tops no tienen sección comercial. Es el caso de
-   `PHANTOM` y `EMPORIO ARMANI`.
-5. **`perfume` tiene clave de identidad**
+4. **Región derivada de la comuna.** `usuario` y `pedido` guardan solo
+   `comuna_id`; la región se obtiene con `comuna.region`. Así la base no puede
+   aceptar un par región/comuna incoherente. Si un pedido histórico necesita la
+   región de la época, se evaluará un snapshot en una migración nueva.
+5. **Categoría derivada de género + línea.** No existe la tabla `categoria` ni
+   `perfume.categoria_id`. La categoría es una vista calculada; `genero.orden` y
+   `linea.orden` conservan el orden de las secciones del catálogo.
+6. **`perfume` tiene clave de identidad**
    `UNIQUE (nombre, marca_id, genero_id, linea_id)`. Es la misma clave que usa la
    auditoría del catálogo para detectar duplicados. `slug` también es único: si
    dos variantes comparten nombre y marca, el generador debe añadir género o
    línea al slug (por ejemplo, `212-sexy-hombre` y `212-sexy-mujer`).
-6. **`producto.version`.** `01-MODELO-DATOS.md` pide bloqueo optimista
+7. **`producto.version`.** `01-MODELO-DATOS.md` pide bloqueo optimista
    (`@Version`) pero no lo lista entre los campos; se agrega como `int` con
    default `0`.
-7. **`pago.proveedor` es `VARCHAR`, no un enum.** Permite `mercadopago` y el
+8. **`pago.proveedor` es `VARCHAR`, no un enum.** Permite `mercadopago` y el
    modo manual de respaldo sin una migración de enum.
-8. **`coleccion.usuario_id`.** Reemplaza al `created_by` conceptual de las
+9. **`coleccion.usuario_id`.** Reemplaza al `created_by` conceptual de las
    reglas para mantener la convención de FK `<tabla>_id`.
-9. **`catalogo` usa columnas `json`.** `paleta_json`, `tipografias_json`,
-   `opciones_json`, `filtro_json` y `configuracion_json` representan la
-   configuración variable del generador sin crear una tabla por opción.
-10. **Sin tablas ni campos prohibidos.** No existen `carrito`, `fuente`,
+10. **`catalogo` usa columnas `json`.** `paleta_json`, `tipografias_json`,
+    `opciones_json`, `filtro_json` y `configuracion_json` representan la
+    configuración variable del generador sin crear una tabla por opción.
+11. **Sin tablas ni campos prohibidos.** No existen `carrito`, `fuente`,
     `pagina`, `ranking_pdf`, `columna`, `perfume_imagen_url` ni
     `blog_imagen_url`.
-11. **Borrado lógico.** `usuario`, `perfume`, `producto`, `blog` y `catalogo`
+12. **Borrado lógico.** `usuario`, `perfume`, `producto`, `blog` y `catalogo`
     usan `deleted_at`. Las tablas de unión e históricos dependen de su padre.
-12. **Vista opcional `vista_producto`.** El nombre visible del producto se
+13. **Vista opcional `vista_producto`.** El nombre visible del producto se
     obtiene por consulta o vista; no se materializa ni se duplica en `producto`.
 
 ---
@@ -552,7 +552,9 @@ en el diseño de tablas:
    - `BIG PONY 4` / `RALPH LAUREN` / Mujer / Juveniles (21 y 22).
    - `LADY BOSS` / `HUGO BOSS` / Mujer / Juveniles (22 y 25).
 3. **Dos perfumes solo-Tops** no tienen ficha base: `PHANTOM` y
-   `EMPORIO ARMANI`. Deben crearse con `categoria_id = NULL`.
+   `EMPORIO ARMANI`. Deben crearse como fichas sin sección comercial y
+   enlazarse a su colección; la categoría no se persiste y el endpoint de
+   categorías no debe inventar una sección para ellos.
 4. **Tops ambiguos:** `212 SEXY` y `LIGHT BLUE` tienen más de una ficha base
    (Hombre y Mujer). El Top no indica cuál elegir; hay que decidirlo o incluir
    ambas variantes. No se inventa la respuesta.
@@ -594,8 +596,8 @@ Top como perfume propio). El MER soporta ambos; no se decide por su cuenta.
 Validado con `@dbml/core` 13.1.0:
 
 - El archivo `mer.dbml` parsea sin errores.
-- 29 tablas, 36 relaciones, 9 enums y 3 grupos.
-- La exportación a MySQL genera 523 líneas, 36 claves foráneas, enums, índices y
+- 28 tablas, 33 relaciones, 9 enums y 3 grupos.
+- La exportación a MySQL genera 28 tablas, 33 claves foráneas, enums, índices y
   claves únicas correctas.
 - Los valores `otoño` y `todo_el_año` se escriben entre comillas en DBML para
   que el parser los acepte; el SQL generado conserva la tilde y la eñe.
