@@ -1,0 +1,43 @@
+spring:
+  datasource:
+    url: ${DB_URL}          # sin valor por defecto: si falta, la app no arranca
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+
+  flyway:
+    user: ${FLYWAY_USER}    # Flyway crea las tablas
+    password: ${FLYWAY_PASSWORD}
+
+  jpa:
+    hibernate:
+      ddl-auto: validate    # solo comprueba; nunca modifica la base
+    show-sql: false
+
+jwt:
+  secret: ${JWT_SECRET}     # sin valor por defecto
+
+springdoc:
+  api-docs:
+    enabled: false          # nadie ve la descripción de tu API
+  swagger-ui:
+    enabled: false          # sin pantalla de Swagger
+
+logging:
+  level:
+    root: WARN
+    cl.agenciaproyecta: INFO
+
+management:
+  endpoint:
+    health:
+      show-details: never   # solo "UP" o "DOWN", sin componentes
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+server:
+  error:
+    include-message: never
+    include-stacktrace: never
+    include-binding-errors: never

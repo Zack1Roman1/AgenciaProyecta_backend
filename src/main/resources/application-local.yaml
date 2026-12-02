@@ -1,0 +1,51 @@
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3307/agenciaproyecta}   # URL de MySQL, viene de la variable de entorno
+    username: ${DB_USER:root}                                     # usuario de MySQL
+    password: ${DB_PASSWORD}                                      # clave de MySQL (la misma de tu .env)
+
+  jpa:
+    show-sql: true
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: true
+
+  flyway:
+    enabled: true            # Flyway crea las tablas desde db/migration
+
+jwt:
+  secret: ${JWT_SECRET}
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+
+logging:
+  level:
+    root: INFO
+    cl.agenciaproyecta: DEBUG
+  file:
+    name: logs/agenciaproyecta.log
+  logback:
+    rollingpolicy:
+      max-file-size: 10MB
+      max-history: 7
+
+management:
+  endpoint:
+    health:
+      show-details: always
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+
+server:
+  error:
+    include-message: always
+    include-stacktrace: on_param
+    include-binding-errors: always
