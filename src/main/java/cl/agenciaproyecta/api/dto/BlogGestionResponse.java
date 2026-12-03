@@ -6,8 +6,9 @@ import java.time.LocalDateTime;
 public record BlogGestionResponse(
         Long id,
         String titulo,
+        String slug,
         Boolean visible,
-        LocalDateTime fechaCreacion,
+        LocalDateTime publicadoAt,
         String autorNombre,
         ImagenResumen imagenPrincipal
 ) {

@@ -1,9 +1,9 @@
 package cl.agenciaproyecta.api.controller;
 
-import cl.agenciaproyecta.api.dto.ContactoRequest;
-import cl.agenciaproyecta.api.dto.ContactoResponse;
+import cl.agenciaproyecta.api.dto.MensajeContactoRequest;
+import cl.agenciaproyecta.api.dto.MensajeContactoResponse;
 import cl.agenciaproyecta.api.dto.PageResponse;
-import cl.agenciaproyecta.api.service.ContactoService;
+import cl.agenciaproyecta.api.service.MensajeContactoService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -21,15 +21,15 @@ import java.net.URI;
 @RequestMapping("/api/v1/contactos")
 @RequiredArgsConstructor
 @Tag(name = "Contacto", description = "Formulario de contacto")
-public class ContactoController {
+public class MensajeContactoController {
 
-    private final ContactoService contactoService;
+    private final MensajeContactoService mensajeContactoService;
 
     @PostMapping
     @SecurityRequirements
     @Operation(summary = "Enviar un contacto (público, sin sesión)")
-    public ResponseEntity<ContactoResponse> crear(@Valid @RequestBody ContactoRequest request) {
-        ContactoResponse creado = contactoService.crear(request);
+    public ResponseEntity<MensajeContactoResponse> crear(@Valid @RequestBody MensajeContactoRequest request) {
+        MensajeContactoResponse creado = mensajeContactoService.crear(request);
         URI ubicacion = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}")
                 .buildAndExpand(creado.id())
@@ -39,13 +39,13 @@ public class ContactoController {
 
     @GetMapping
     @Operation(summary = "Listar contactos recibidos (ADMINISTRADOR)")
-    public PageResponse<ContactoResponse> listar(@ParameterObject Pageable pageable) {
-        return contactoService.listar(pageable);
+    public PageResponse<MensajeContactoResponse> listar(@ParameterObject Pageable pageable) {
+        return mensajeContactoService.listar(pageable);
     }
 
     @GetMapping("/{id}")
     @Operation(summary = "Ver un contacto (ADMINISTRADOR)")
-    public ContactoResponse buscarPorId(@PathVariable Long id) {
-        return contactoService.buscarPorId(id);
+    public MensajeContactoResponse buscarPorId(@PathVariable Long id) {
+        return mensajeContactoService.buscarPorId(id);
     }
 }

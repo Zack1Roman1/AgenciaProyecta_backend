@@ -82,14 +82,14 @@ class UsuarioControllerBajaTest {
 
     @Test
     void administradorDesactivaUnVendedor() throws Exception {
-        when(usuarioService.desactivarVendedor(2L)).thenReturn(new UsuarioResponse(2L, 6000000, "K", "Luis", "Soto",
+        when(usuarioService.desactivarVendedor(2L)).thenReturn(new UsuarioResponse(2L, "6000000K", "Luis", "Soto",
                 "luis@correo.cl", LocalDate.of(1990, 5, 20), "Calle 1", "+56912345678",
                 false, "VENDEDOR", "Santiago", "Metropolitana"));
 
         mockMvc.perform(patch("/api/v1/usuarios/2/desactivar").with(admin()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.activo").value(false))
-                .andExpect(jsonPath("$.tipoUsuario").value("VENDEDOR"));
+                .andExpect(jsonPath("$.rol").value("VENDEDOR"));
     }
 
     @Test

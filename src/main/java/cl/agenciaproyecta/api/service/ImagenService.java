@@ -6,11 +6,13 @@ import cl.agenciaproyecta.api.dto.ImagenResumen;
 import cl.agenciaproyecta.api.dto.PageResponse;
 import cl.agenciaproyecta.api.dto.TipoDueno;
 import cl.agenciaproyecta.api.entity.Blog;
-import cl.agenciaproyecta.api.entity.ImagenUrl;
+import cl.agenciaproyecta.api.entity.BlogImagen;
+import cl.agenciaproyecta.api.entity.Imagen;
 import cl.agenciaproyecta.api.exception.RecursoNoEncontradoException;
 import cl.agenciaproyecta.api.exception.ReglaNegocioException;
+import cl.agenciaproyecta.api.repository.BlogImagenRepository;
 import cl.agenciaproyecta.api.repository.BlogRepository;
-import cl.agenciaproyecta.api.repository.ImagenUrlRepository;
+import cl.agenciaproyecta.api.repository.ImagenRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -22,11 +24,9 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -35,28 +35,29 @@ public class ImagenService {
 
     private static final String SUBCARPETA_BLOG = "blog";
 
-    private final ImagenUrlRepository imagenUrlRepository;
+    private final ImagenRepository imagenRepository;
     private final BlogRepository blogRepository;
+    private final BlogImagenRepository blogImagenRepository;
     private final AlmacenamientoService almacenamiento;
 
     @Transactional(readOnly = true)
     public PageResponse<ImagenResponse> listar(Pageable pageable) {
-        Page<ImagenUrl> pagina = imagenUrlRepository.findAll(pageable);
+        Page<Imagen> pagina = imagenRepository.findAll(pageable);
         return PageResponse.de(pagina.map(this::toResponse));
     }
 
     @Transactional(readOnly = true)
     public ImagenResponse buscarPorId(Long id) {
-        ImagenUrl imagen = imagenUrlRepository.findById(id)
+        Imagen imagen = imagenRepository.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Imagen", id));
         return toResponse(imagen);
     }
 
     @Transactional(readOnly = true)
     public List<ImagenResumen> listarPorBlog(Long idBlog, Authentication autenticacion) {
-        Blog blog = buscarBlogVisible(idBlog, autenticacion);
-        return blog.getImagenes().stream()
-                .sorted(Comparator.comparing(ImagenUrl::getId))
+        buscarBlogVisible(idBlog, autenticacion);
+        return blogImagenRepository.findByBlogIdOrderByOrdenAscIdAsc(idBlog).stream()
+                .map(BlogImagen::getImagen)
                 .map(this::toResumen)
                 .toList();
     }
@@ -64,26 +65,30 @@ public class ImagenService {
     /** Devuelve null cuando el blog no tiene portada (el controller responde 204). */
     @Transactional(readOnly = true)
     public ImagenResumen obtenerPortada(Long idBlog, Authentication autenticacion) {
-        Blog blog = buscarBlogVisible(idBlog, autenticacion);
-        return blog.getImagenPrincipal() == null ? null : toResumen(blog.getImagenPrincipal());
+        buscarBlogVisible(idBlog, autenticacion);
+        return blogImagenRepository
+                .findFirstByBlogIdAndTipoOrderByOrdenAscIdAsc(idBlog, BlogImagen.TIPO_PRINCIPAL)
+                .map(BlogImagen::getImagen)
+                .map(this::toResumen)
+                .orElse(null);
     }
 
     /**
-     * Sube un archivo y lo registra en imagen_url SIN dueño: después se asigna por id
+     * Sube un archivo y lo registra en imagen SIN dueño: después se asigna por id
      * (hoy a un blog con POST /api/blogs/{id}/imagenes/{idImagen}).
      */
     @Transactional
     public ImagenResponse subir(MultipartFile archivo, String subcarpeta) {
-        String url = almacenamiento.guardar(archivo, subcarpeta);
+        String ruta = almacenamiento.guardar(archivo, subcarpeta);
         try {
-            ImagenUrl imagen = new ImagenUrl();
-            imagen.setUrl(url);
-            imagen = imagenUrlRepository.saveAndFlush(imagen);
+            Imagen imagen = new Imagen();
+            imagen.setRuta(ruta);
+            imagen = imagenRepository.saveAndFlush(imagen);
             log.info("Imagen {} subida sin dueño ({})", imagen.getId(), subcarpeta);
-            return toResponse(imagen);
+            return toResponse(imagen, List.of());
         } catch (RuntimeException e) {
             // La base no guardó la fila: el archivo quedaría huérfano en uploads/.
-            almacenamiento.eliminar(url);
+            almacenamiento.eliminar(ruta);
             throw e;
         }
     }
@@ -93,21 +98,20 @@ public class ImagenService {
         Blog blog = buscarBlog(idBlog);
         BlogAutorizacion.verificarPersonal(autenticacion);
 
-        String url = almacenamiento.guardar(archivo, SUBCARPETA_BLOG);
+        String ruta = almacenamiento.guardar(archivo, SUBCARPETA_BLOG);
         try {
-            ImagenUrl imagen = new ImagenUrl();
-            imagen.setUrl(url);
-            imagen = imagenUrlRepository.saveAndFlush(imagen);
+            Imagen imagen = new Imagen();
+            imagen.setRuta(ruta);
+            imagen = imagenRepository.saveAndFlush(imagen);
 
-            blog.getImagenes().add(imagen);
-            imagen.getBlogs().add(blog);
-            blogRepository.saveAndFlush(blog);
+            BlogImagen relacion = nuevaRelacion(blog, imagen);
+            blogImagenRepository.saveAndFlush(relacion);
 
             log.info("Imagen {} subida al blog {}", imagen.getId(), idBlog);
-            return toResponse(imagen);
+            return toResponse(imagen, List.of(relacion));
         } catch (RuntimeException e) {
             // La base no guardó la fila: el archivo quedaría huérfano en uploads/.
-            almacenamiento.eliminar(url);
+            almacenamiento.eliminar(ruta);
             throw e;
         }
     }
@@ -117,21 +121,18 @@ public class ImagenService {
         Blog blog = buscarBlog(idBlog);
         BlogAutorizacion.verificarPersonal(autenticacion);
 
-        ImagenUrl imagen = imagenUrlRepository.findById(idImagen)
+        Imagen imagen = imagenRepository.findById(idImagen)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Imagen", idImagen));
 
-        boolean yaEstaEnLaGaleria = blog.getImagenes().stream()
-                .anyMatch(i -> i.getId().equals(idImagen));
-        if (yaEstaEnLaGaleria) {
+        if (blogImagenRepository.findByBlogIdAndImagenId(idBlog, idImagen).isPresent()) {
             throw new ReglaNegocioException("La imagen ya está en la galería de este blog");
         }
 
-        blog.getImagenes().add(imagen);
-        imagen.getBlogs().add(blog);
-        blogRepository.saveAndFlush(blog);
+        BlogImagen relacion = nuevaRelacion(blog, imagen);
+        blogImagenRepository.saveAndFlush(relacion);
 
         log.info("Imagen {} agregada a la galería del blog {}", idImagen, idBlog);
-        return toResponse(imagen);
+        return toResponse(imagen, blogImagenRepository.findByImagenId(idImagen));
     }
 
     /**
@@ -140,53 +141,50 @@ public class ImagenService {
      */
     @Transactional
     public ImagenResponse reemplazar(Long id, MultipartFile archivo, Authentication autenticacion) {
-        ImagenUrl imagen = buscarImagen(id);
+        Imagen imagen = buscarImagen(id);
         BlogAutorizacion.verificarPersonal(autenticacion);
 
-        String urlAnterior = imagen.getUrl();
-        String urlNueva = almacenamiento.guardar(archivo, subcarpetaDe(urlAnterior));
+        String rutaAnterior = imagen.getRuta();
+        String rutaNueva = almacenamiento.guardar(archivo, subcarpetaDe(rutaAnterior));
         try {
-            imagen.setUrl(urlNueva);
-            imagenUrlRepository.saveAndFlush(imagen);
+            imagen.setRuta(rutaNueva);
+            imagenRepository.saveAndFlush(imagen);
         } catch (RuntimeException e) {
-            almacenamiento.eliminar(urlNueva);
+            almacenamiento.eliminar(rutaNueva);
             throw e;
         }
-        eliminarArchivoTrasCommit(urlAnterior);
+        eliminarArchivoTrasCommit(rutaAnterior);
 
         log.info("Imagen {} reemplazada", id);
         return toResponse(imagen);
     }
 
-    /** Borra una imagen SIN relaciones (ni blogs ni portadas). */
+    /** Borra una imagen SIN relaciones. */
     @Transactional
     public void eliminar(Long id) {
-        ImagenUrl imagen = buscarImagen(id);
+        Imagen imagen = buscarImagen(id);
 
-        int relaciones = blogsDe(imagen).size();
-        if (relaciones > 0) {
-            throw new ReglaNegocioException("La imagen está en uso en " + relaciones
-                    + " lugar(es); desacóplala antes de borrarla");
+        if (blogImagenRepository.existsByImagenId(id)) {
+            throw new ReglaNegocioException("La imagen está en uso; desacóplala antes de borrarla");
         }
 
-        String url = imagen.getUrl();
-        imagenUrlRepository.delete(imagen);
-        eliminarArchivoTrasCommit(url);
+        String ruta = imagen.getRuta();
+        imagenRepository.delete(imagen);
+        eliminarArchivoTrasCommit(ruta);
         log.info("Imagen {} eliminada", id);
     }
 
     /** Desacopla la imagen de TODOS sus dueños. La imagen sigue existiendo, libre. */
     @Transactional
     public ImagenResponse desacoplarDeTodos(Long id, Authentication autenticacion) {
-        ImagenUrl imagen = buscarImagen(id);
+        Imagen imagen = buscarImagen(id);
         BlogAutorizacion.verificarPersonal(autenticacion);
 
-        for (Blog blog : blogsDe(imagen)) {
-            quitarDeBlog(blog, imagen);
-        }
+        List<BlogImagen> relaciones = blogImagenRepository.findByImagenId(id);
+        blogImagenRepository.deleteAll(relaciones);
 
         log.info("Imagen {} desacoplada de todos sus dueños", id);
-        return toResponse(imagen);
+        return toResponse(imagen, List.of());
     }
 
     /** Desacopla la imagen de UN dueño (hoy solo blog). */
@@ -197,72 +195,64 @@ public class ImagenService {
         };
     }
 
-    /** Quita una imagen de la galería de un blog; si era su portada, el blog queda sin portada. */
+    /** Quita una imagen de un blog. Si era la portada, el blog queda sin portada. */
     @Transactional
     public ImagenResponse desacoplarDeBlog(Long idBlog, Long idImagen, Authentication autenticacion) {
-        Blog blog = buscarBlog(idBlog);
+        buscarBlog(idBlog);
         BlogAutorizacion.verificarPersonal(autenticacion);
-        ImagenUrl imagen = buscarImagen(idImagen);
+        Imagen imagen = buscarImagen(idImagen);
 
-        boolean enGaleria = blog.getImagenes().stream().anyMatch(i -> i.getId().equals(idImagen));
-        boolean esPortada = blog.getImagenPrincipal() != null && blog.getImagenPrincipal().getId().equals(idImagen);
-        if (!enGaleria && !esPortada) {
-            throw new RecursoNoEncontradoException("Relación imagen-blog", idImagen + " en blog " + idBlog);
-        }
+        BlogImagen relacion = blogImagenRepository.findByBlogIdAndImagenId(idBlog, idImagen)
+                .orElseThrow(() -> new RecursoNoEncontradoException(
+                        "Relación imagen-blog", idImagen + " en blog " + idBlog));
 
-        quitarDeBlog(blog, imagen);
+        blogImagenRepository.delete(relacion);
         log.info("Imagen {} desacoplada del blog {}", idImagen, idBlog);
-        return toResponse(imagen);
+        return toResponse(imagen, blogImagenRepository.findByImagenId(idImagen));
     }
 
-    private void quitarDeBlog(Blog blog, ImagenUrl imagen) {
-        blog.getImagenes().removeIf(i -> i.getId().equals(imagen.getId()));
-        imagen.getBlogs().remove(blog);
-        if (blog.getImagenPrincipal() != null && blog.getImagenPrincipal().getId().equals(imagen.getId())) {
-            blog.setImagenPrincipal(null);
-        }
-    }
-
-    /** Blogs que usan la imagen en su galería o como portada. */
-    private Set<Blog> blogsDe(ImagenUrl imagen) {
-        Set<Blog> blogs = new LinkedHashSet<>(imagen.getBlogs());
-        blogs.addAll(blogRepository.findByImagenPrincipalId(imagen.getId()));
-        return blogs;
+    private static BlogImagen nuevaRelacion(Blog blog, Imagen imagen) {
+        BlogImagen relacion = new BlogImagen();
+        relacion.setBlog(blog);
+        relacion.setImagen(imagen);
+        relacion.setTipo(BlogImagen.TIPO_GALERIA);
+        relacion.setOrden(0);
+        return relacion;
     }
 
     /** /uploads/<subcarpeta>/<archivo> -> <subcarpeta>; cualquier otra forma cae en "general". */
-    private static String subcarpetaDe(String url) {
-        String[] partes = url.split("/");
+    private static String subcarpetaDe(String ruta) {
+        String[] partes = ruta.split("/");
         return partes.length >= 4 && "uploads".equals(partes[1]) ? partes[2] : "general";
     }
 
     /** El archivo se borra solo si la base confirmó el cambio; si no, se perdería una imagen que sigue en uso. */
-    private void eliminarArchivoTrasCommit(String url) {
-        if (url == null || !url.startsWith("/uploads/")) {
-            return; // URL externa: no hay archivo local que borrar
+    private void eliminarArchivoTrasCommit(String ruta) {
+        if (ruta == null || !ruta.startsWith("/uploads/")) {
+            return; // Ruta externa: no hay archivo local que borrar
         }
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
                 public void afterCommit() {
-                    borrarArchivo(url);
+                    borrarArchivo(ruta);
                 }
             });
         } else {
-            borrarArchivo(url);
+            borrarArchivo(ruta);
         }
     }
 
-    private void borrarArchivo(String url) {
+    private void borrarArchivo(String ruta) {
         try {
-            almacenamiento.eliminar(url);
+            almacenamiento.eliminar(ruta);
         } catch (RuntimeException e) {
-            log.warn("La base ya no referencia {} pero no se pudo borrar el archivo", url, e);
+            log.warn("La base ya no referencia {} pero no se pudo borrar el archivo", ruta, e);
         }
     }
 
-    private ImagenUrl buscarImagen(Long id) {
-        return imagenUrlRepository.findById(id)
+    private Imagen buscarImagen(Long id) {
+        return imagenRepository.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Imagen", id));
     }
 
@@ -279,15 +269,21 @@ public class ImagenService {
         return blog;
     }
 
-    private ImagenResumen toResumen(ImagenUrl imagen) {
-        return new ImagenResumen(imagen.getId(), imagen.getUrl());
+    private ImagenResumen toResumen(Imagen imagen) {
+        return new ImagenResumen(imagen.getId(), imagen.getRuta(), imagen.getAlt());
     }
 
-    private ImagenResponse toResponse(ImagenUrl imagen) {
-        List<DuenoResponse> duenos = new ArrayList<>();
-        imagen.getBlogs().forEach(b -> duenos.add(new DuenoResponse("BLOG", b.getId())));
-        duenos.sort(Comparator.comparing(DuenoResponse::tipo).thenComparing(DuenoResponse::id));
+    private ImagenResponse toResponse(Imagen imagen) {
+        return toResponse(imagen, blogImagenRepository.findByImagenId(imagen.getId()));
+    }
 
-        return new ImagenResponse(imagen.getId(), imagen.getUrl(), duenos);
+    private ImagenResponse toResponse(Imagen imagen, Collection<BlogImagen> relaciones) {
+        List<DuenoResponse> duenos = relaciones.stream()
+                .map(relacion -> new DuenoResponse("BLOG", relacion.getBlog().getId()))
+                .distinct()
+                .sorted(Comparator.comparing(DuenoResponse::tipo).thenComparing(DuenoResponse::id))
+                .toList();
+
+        return new ImagenResponse(imagen.getId(), imagen.getRuta(), imagen.getAlt(), duenos);
     }
 }

@@ -3,14 +3,14 @@ package cl.agenciaproyecta.api.service;
 import cl.agenciaproyecta.api.dto.UsuarioResponse;
 import cl.agenciaproyecta.api.entity.Comuna;
 import cl.agenciaproyecta.api.entity.Region;
-import cl.agenciaproyecta.api.entity.TipoUsuario;
+import cl.agenciaproyecta.api.entity.Rol;
 import cl.agenciaproyecta.api.entity.Usuario;
 import cl.agenciaproyecta.api.exception.RecursoNoEncontradoException;
 import cl.agenciaproyecta.api.exception.ReglaNegocioException;
 import cl.agenciaproyecta.api.mapper.UsuarioMapperImpl;
 import cl.agenciaproyecta.api.repository.BlogRepository;
 import cl.agenciaproyecta.api.repository.ComunaRepository;
-import cl.agenciaproyecta.api.repository.TipoUsuarioRepository;
+import cl.agenciaproyecta.api.repository.RolRepository;
 import cl.agenciaproyecta.api.repository.UsuarioRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -36,7 +36,7 @@ class UsuarioServiceBajaTest {
     @Mock
     private UsuarioRepository usuarioRepository;
     @Mock
-    private TipoUsuarioRepository tipoUsuarioRepository;
+    private RolRepository rolRepository;
     @Mock
     private ComunaRepository comunaRepository;
     @Mock
@@ -48,7 +48,7 @@ class UsuarioServiceBajaTest {
 
     @BeforeEach
     void crearService() {
-        service = new UsuarioService(usuarioRepository, tipoUsuarioRepository,
+        service = new UsuarioService(usuarioRepository, rolRepository,
                 comunaRepository, passwordEncoder, new UsuarioMapperImpl(), blogRepository);
     }
 
@@ -60,21 +60,20 @@ class UsuarioServiceBajaTest {
         comuna.setId(13101);
         comuna.setNombre("Santiago");
         comuna.setRegion(region);
-        TipoUsuario tipo = new TipoUsuario();
-        tipo.setNombre(rol);
+        Rol r = new Rol();
+        r.setNombre(rol);
 
         Usuario u = new Usuario();
         u.setId(id);
-        u.setRun(12345678);
-        u.setRunDv("5");
+        u.setRun("123456785");
         u.setNombre("Ana");
         u.setApellidos("Pérez");
         u.setCorreo(correo);
         u.setDireccion("Calle 1");
         u.setTelefono("+56912345678");
         u.setFechaNacimiento(LocalDate.of(1990, 5, 20));
-        u.setContrasenia("hash");
-        u.setTipoUsuario(tipo);
+        u.setPasswordHash("hash");
+        u.setRol(r);
         u.setComuna(comuna);
         return u;
     }
@@ -109,7 +108,7 @@ class UsuarioServiceBajaTest {
         UsuarioResponse r = service.desactivarVendedor(2L);
 
         assertFalse(r.activo());
-        assertEquals("VENDEDOR", r.tipoUsuario());
+        assertEquals("VENDEDOR", r.rol());
     }
 
     @Test

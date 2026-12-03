@@ -7,8 +7,10 @@ import java.util.List;
 public record BlogPublicoResponse(
         Long id,
         String titulo,
+        String slug,
+        String descripcionCorta,
         String contenido,
-        LocalDateTime fechaCreacion,
+        LocalDateTime publicadoAt,
         ImagenResumen imagenPrincipal,
         List<ImagenResumen> imagenes
 ) {

@@ -7,13 +7,16 @@ import cl.agenciaproyecta.api.dto.BlogResponse;
 import cl.agenciaproyecta.api.dto.BlogResumenResponse;
 import cl.agenciaproyecta.api.dto.PageResponse;
 import cl.agenciaproyecta.api.entity.Blog;
-import cl.agenciaproyecta.api.entity.ImagenUrl;
+import cl.agenciaproyecta.api.entity.BlogImagen;
+import cl.agenciaproyecta.api.entity.Imagen;
 import cl.agenciaproyecta.api.entity.Usuario;
 import cl.agenciaproyecta.api.exception.RecursoNoEncontradoException;
 import cl.agenciaproyecta.api.mapper.BlogMapper;
+import cl.agenciaproyecta.api.repository.BlogImagenRepository;
 import cl.agenciaproyecta.api.repository.BlogRepository;
-import cl.agenciaproyecta.api.repository.ImagenUrlRepository;
+import cl.agenciaproyecta.api.repository.ImagenRepository;
 import cl.agenciaproyecta.api.repository.UsuarioRepository;
+import cl.agenciaproyecta.api.util.SlugUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -30,7 +33,8 @@ import java.time.LocalDateTime;
 public class BlogService {
 
     private final BlogRepository blogRepository;
-    private final ImagenUrlRepository imagenUrlRepository;
+    private final ImagenRepository imagenRepository;
+    private final BlogImagenRepository blogImagenRepository;
     private final UsuarioRepository usuarioRepository;
     private final BlogMapper blogMapper;
 
@@ -42,14 +46,11 @@ public class BlogService {
         Blog blog = blogMapper.toEntity(request);
         blog.setUsuario(autor);
         blog.setVisible(request.visible() == null || request.visible());
-        blog.setFechaCreacion(LocalDateTime.now());
+        blog.setPublicadoAt(LocalDateTime.now());
+        blog.setSlug(generarSlug(request.slug(), request.titulo(), null));
 
-        if (request.idImagenPrincipal() != null) {
-            ImagenUrl imagen = imagenUrlRepository.findById(request.idImagenPrincipal())
-                    .orElseThrow(() -> new RecursoNoEncontradoException("Imagen", request.idImagenPrincipal()));
-            blog.setImagenPrincipal(imagen);
-            blog.getImagenes().add(imagen);
-            imagen.getBlogs().add(blog);
+        if (request.imagenPrincipalId() != null) {
+            agregarPortada(blog, buscarImagen(request.imagenPrincipalId()));
         }
 
         Blog guardado = blogRepository.save(blog);
@@ -90,9 +91,8 @@ public class BlogService {
     }
 
     /**
-     * Actualiza título y contenido. 'visible' e 'idImagenPrincipal' son opcionales:
-     * si no vienen se conservan los valores actuales (para quitar una portada se usa
-     * DELETE /api/blogs/{id}/imagenes/{idImagen}).
+     * Actualiza título y contenido. 'visible', 'descripcionCorta', 'slug' e
+     * 'imagenPrincipalId' son opcionales: si no vienen se conservan los actuales.
      */
     @Transactional
     public BlogResponse actualizar(Long id, BlogRequest request, Authentication autenticacion) {
@@ -101,11 +101,17 @@ public class BlogService {
 
         blog.setTitulo(request.titulo());
         blog.setContenido(request.contenido());
+        if (request.descripcionCorta() != null) {
+            blog.setDescripcionCorta(request.descripcionCorta());
+        }
+        if (request.slug() != null && !request.slug().isBlank()) {
+            blog.setSlug(generarSlug(request.slug(), request.titulo(), id));
+        }
         if (request.visible() != null) {
             blog.setVisible(request.visible());
         }
-        if (request.idImagenPrincipal() != null) {
-            asignarPortada(blog, buscarImagen(request.idImagenPrincipal()));
+        if (request.imagenPrincipalId() != null) {
+            asignarPortada(blog, buscarImagen(request.imagenPrincipalId()));
         }
 
         Blog guardado = blogRepository.save(blog);
@@ -124,16 +130,13 @@ public class BlogService {
     }
 
     /**
-     * Borra el blog. Sus relaciones con imágenes (galería y portada) desaparecen con él;
+     * Borra el blog. Sus relaciones con imágenes desaparecen con él (cascade);
      * las imágenes quedan en el catálogo, sin ese dueño.
      */
     @Transactional
     public void eliminar(Long id, Authentication autenticacion) {
         BlogAutorizacion.verificarPersonal(autenticacion);
         Blog blog = buscarBlog(id);
-
-        blog.getImagenes().forEach(imagen -> imagen.getBlogs().remove(blog));
-        blog.getImagenes().clear();
         blogRepository.delete(blog);
         log.info("Blog {} eliminado", id);
     }
@@ -160,11 +163,55 @@ public class BlogService {
         return blogMapper.toResponse(guardado);
     }
 
-    /** La portada siempre forma parte de la galería del blog. */
-    private void asignarPortada(Blog blog, ImagenUrl imagen) {
-        blog.setImagenPrincipal(imagen);
-        blog.getImagenes().add(imagen);
-        imagen.getBlogs().add(blog);
+    /** Agrega la imagen a la galería si no estaba y la marca como portada. */
+    private void asignarPortada(Blog blog, Imagen imagen) {
+        BlogImagen portada = blog.getImagenes().stream()
+                .filter(relacion -> relacion.getImagen().getId().equals(imagen.getId()))
+                .findFirst()
+                .orElseGet(() -> {
+                    BlogImagen nueva = nuevaRelacion(blog, imagen, BlogImagen.TIPO_PRINCIPAL, blog.getImagenes().size());
+                    blog.getImagenes().add(nueva);
+                    return nueva;
+                });
+
+        for (BlogImagen relacion : blog.getImagenes()) {
+            if (relacion != portada && BlogImagen.TIPO_PRINCIPAL.equals(relacion.getTipo())) {
+                relacion.setTipo(BlogImagen.TIPO_GALERIA);
+            }
+        }
+        portada.setTipo(BlogImagen.TIPO_PRINCIPAL);
+    }
+
+    private void agregarPortada(Blog blog, Imagen imagen) {
+        blog.getImagenes().add(nuevaRelacion(blog, imagen, BlogImagen.TIPO_PRINCIPAL, 0));
+    }
+
+    private static BlogImagen nuevaRelacion(Blog blog, Imagen imagen, String tipo, int orden) {
+        BlogImagen relacion = new BlogImagen();
+        relacion.setBlog(blog);
+        relacion.setImagen(imagen);
+        relacion.setTipo(tipo);
+        relacion.setOrden(orden);
+        return relacion;
+    }
+
+    /** Usa el slug pedido o lo deriva del título, agregando sufijo si ya existe. */
+    private String generarSlug(String slugPedido, String titulo, Long idActual) {
+        String base = slugPedido != null && !slugPedido.isBlank()
+                ? SlugUtil.slugify(slugPedido)
+                : SlugUtil.slugify(titulo);
+        if (base.isBlank()) {
+            base = "blog";
+        }
+
+        String candidato = base;
+        int sufijo = 2;
+        while (idActual == null
+                ? blogRepository.existsBySlug(candidato)
+                : blogRepository.existsBySlugAndIdNot(candidato, idActual)) {
+            candidato = base + "-" + sufijo++;
+        }
+        return candidato;
     }
 
     private Blog buscarBlog(Long id) {
@@ -172,8 +219,8 @@ public class BlogService {
                 .orElseThrow(() -> new RecursoNoEncontradoException("Blog", id));
     }
 
-    private ImagenUrl buscarImagen(Long id) {
-        return imagenUrlRepository.findById(id)
+    private Imagen buscarImagen(Long id) {
+        return imagenRepository.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Imagen", id));
     }
 }

@@ -44,8 +44,7 @@ class AdministradorInicialRunnerTest {
         verify(usuarioService).crearAdministradorSiNoExiste(captor.capture());
         DatosAdministrador datos = captor.getValue();
 
-        assertEquals(11111111, datos.run());
-        assertEquals("1", datos.runDv());
+        assertEquals("111111111", datos.run());
         assertEquals("Administrador", datos.nombre());
         assertEquals("ro.padron@duocuc.cl", datos.correo());
         assertEquals(LocalDate.of(2000, 1, 1), datos.fechaNacimiento());

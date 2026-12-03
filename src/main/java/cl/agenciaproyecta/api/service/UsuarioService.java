@@ -1,19 +1,20 @@
 package cl.agenciaproyecta.api.service;
 
 import cl.agenciaproyecta.api.dto.PageResponse;
-import cl.agenciaproyecta.api.dto.PerfilRequest;                        // NUEVO
-import cl.agenciaproyecta.api.dto.UsuarioRequest;                       // NUEVO
-import cl.agenciaproyecta.api.dto.UsuarioResponse;                      // NUEVO
+import cl.agenciaproyecta.api.dto.PerfilRequest;
+import cl.agenciaproyecta.api.dto.UsuarioRequest;
+import cl.agenciaproyecta.api.dto.UsuarioResponse;
 import cl.agenciaproyecta.api.entity.Comuna;
-import cl.agenciaproyecta.api.entity.TipoUsuario;
+import cl.agenciaproyecta.api.entity.Rol;
 import cl.agenciaproyecta.api.entity.Usuario;
 import cl.agenciaproyecta.api.exception.RecursoNoEncontradoException;
-import cl.agenciaproyecta.api.exception.ReglaNegocioException;          // NUEVO
-import cl.agenciaproyecta.api.mapper.UsuarioMapper;                     // NUEVO
+import cl.agenciaproyecta.api.exception.ReglaNegocioException;
+import cl.agenciaproyecta.api.mapper.UsuarioMapper;
 import cl.agenciaproyecta.api.repository.BlogRepository;
 import cl.agenciaproyecta.api.repository.ComunaRepository;
-import cl.agenciaproyecta.api.repository.TipoUsuarioRepository;
+import cl.agenciaproyecta.api.repository.RolRepository;
 import cl.agenciaproyecta.api.repository.UsuarioRepository;
+import cl.agenciaproyecta.api.validation.RunUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Pageable;
@@ -28,11 +29,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class UsuarioService {
 
     private static final String ROL_ADMINISTRADOR = "ADMINISTRADOR";
-    private static final String ROL_CLIENTE = "CLIENTE";                  // NUEVO
+    private static final String ROL_CLIENTE = "CLIENTE";
     private static final String ROL_VENDEDOR = "VENDEDOR";
 
     private final UsuarioRepository usuarioRepository;
-    private final TipoUsuarioRepository tipoUsuarioRepository;
+    private final RolRepository rolRepository;
     private final ComunaRepository comunaRepository;
     private final PasswordEncoder passwordEncoder;
     private final UsuarioMapper usuarioMapper;
@@ -40,28 +41,27 @@ public class UsuarioService {
 
     @Transactional
     public boolean crearAdministradorSiNoExiste(DatosAdministrador datos) {
-        if (usuarioRepository.existsByTipoUsuarioNombre(ROL_ADMINISTRADOR)) {
+        if (usuarioRepository.existsByRolNombre(ROL_ADMINISTRADOR)) {
             log.info("Ya existe un administrador: no se crea otro");
             return false;
         }
 
-        TipoUsuario rol = tipoUsuarioRepository.findByNombre(ROL_ADMINISTRADOR)
+        Rol rol = rolRepository.findByNombre(ROL_ADMINISTRADOR)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Rol", ROL_ADMINISTRADOR));
 
         Comuna comuna = comunaRepository.findById(datos.idComuna())
                 .orElseThrow(() -> new RecursoNoEncontradoException("Comuna", datos.idComuna()));
 
         Usuario admin = new Usuario();
-        admin.setRun(datos.run());
-        admin.setRunDv(datos.runDv());
+        admin.setRun(RunUtil.normalizar(datos.run()));
         admin.setNombre(datos.nombre());
         admin.setApellidos(datos.apellidos());
         admin.setCorreo(datos.correo());
-        admin.setContrasenia(passwordEncoder.encode(datos.clave()));
+        admin.setPasswordHash(passwordEncoder.encode(datos.clave()));
         admin.setFechaNacimiento(datos.fechaNacimiento());
         admin.setDireccion(datos.direccion());
         admin.setTelefono(datos.telefono());
-        admin.setTipoUsuario(rol);
+        admin.setRol(rol);
         admin.setComuna(comuna);
 
         usuarioRepository.save(admin);
@@ -85,20 +85,20 @@ public class UsuarioService {
         if (usuarioRepository.existsByCorreo(request.correo())) {
             throw new ReglaNegocioException("El correo ya está registrado");
         }
-        if (usuarioRepository.existsByRun(request.run())) {
+        if (usuarioRepository.existsByRun(RunUtil.normalizar(request.run()))) {
             throw new ReglaNegocioException("El RUN ya está registrado");
         }
 
         Comuna comuna = comunaRepository.findById(request.idComuna())
                 .orElseThrow(() -> new RecursoNoEncontradoException("Comuna", request.idComuna()));
 
-        TipoUsuario rol = tipoUsuarioRepository.findByNombre(nombreRol)
+        Rol rol = rolRepository.findByNombre(nombreRol)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Rol", nombreRol));
 
         Usuario usuario = usuarioMapper.toEntity(request);
-        usuario.setRunDv(request.runDv().toUpperCase());
-        usuario.setContrasenia(passwordEncoder.encode(request.clave()));
-        usuario.setTipoUsuario(rol);
+        usuario.setRun(RunUtil.normalizar(request.run()));
+        usuario.setPasswordHash(passwordEncoder.encode(request.clave()));
+        usuario.setRol(rol);
         usuario.setComuna(comuna);
 
         Usuario guardado = usuarioRepository.save(usuario);
@@ -112,7 +112,7 @@ public class UsuarioService {
         return PageResponse.de(usuarioRepository.findAll(pageable).map(usuarioMapper::toResponse));
     }
 
-    @Transactional(readOnly = true)                                       // NUEVO
+    @Transactional(readOnly = true)
     public UsuarioResponse buscarPorId(Long id) {
         Usuario usuario = usuarioRepository.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Usuario", id));
@@ -132,16 +132,16 @@ public class UsuarioService {
         Usuario usuario = usuarioRepository.findByCorreo(correo)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Usuario", correo));
 
+        String run = RunUtil.normalizar(request.run());
         // El RUN es único, pero el propio usuario puede conservar el suyo.
-        if (usuarioRepository.existsByRunAndIdNot(request.run(), usuario.getId())) {
+        if (usuarioRepository.existsByRunAndIdNot(run, usuario.getId())) {
             throw new ReglaNegocioException("El RUN ya está registrado");
         }
 
         Comuna comuna = comunaRepository.findById(request.idComuna())
                 .orElseThrow(() -> new RecursoNoEncontradoException("Comuna", request.idComuna()));
 
-        usuario.setRun(request.run());
-        usuario.setRunDv(request.runDv().toUpperCase());
+        usuario.setRun(run);
         usuario.setNombre(request.nombre());
         usuario.setApellidos(request.apellidos());
         usuario.setFechaNacimiento(request.fechaNacimiento());
@@ -189,7 +189,7 @@ public class UsuarioService {
     private Usuario buscarClienteAutenticado(String correo) {
         Usuario usuario = usuarioRepository.findByCorreo(correo)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Usuario", correo));
-        if (!ROL_CLIENTE.equals(usuario.getTipoUsuario().getNombre())) {
+        if (!ROL_CLIENTE.equals(usuario.getRol().getNombre())) {
             throw new ReglaNegocioException("Esta acción es solo para cuentas de cliente");
         }
         return usuario;
@@ -198,7 +198,7 @@ public class UsuarioService {
     private Usuario buscarVendedor(Long id) {
         Usuario usuario = usuarioRepository.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Usuario", id));
-        if (!ROL_VENDEDOR.equals(usuario.getTipoUsuario().getNombre())) {
+        if (!ROL_VENDEDOR.equals(usuario.getRol().getNombre())) {
             throw new ReglaNegocioException("Solo se pueden gestionar cuentas de vendedores por esta vía");
         }
         return usuario;

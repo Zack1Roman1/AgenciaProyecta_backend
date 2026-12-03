@@ -4,8 +4,7 @@ import java.time.LocalDate;
 
 public record UsuarioResponse(
         Long id,
-        Integer run,
-        String runDv,
+        String run,
         String nombre,
         String apellidos,
         String correo,
@@ -13,7 +12,7 @@ public record UsuarioResponse(
         String direccion,
         String telefono,
         Boolean activo,
-        String tipoUsuario,
+        String rol,
         String comuna,
         String region
 ) {

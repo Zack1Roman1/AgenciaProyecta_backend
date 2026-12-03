@@ -56,7 +56,7 @@ class UsuarioControllerTest {
 
     private static final String JSON_VALIDO = """
             {
-              "run": 12345678, "runDv": "5", "nombre": "Ana", "apellidos": "Pérez",
+              "run": "123456785", "nombre": "Ana", "apellidos": "Pérez",
               "correo": "ana@correo.cl", "clave": "Clave12345",
               "fechaNacimiento": "1990-05-20", "direccion": "Calle Falsa 123",
               "telefono": "+56912345678", "idComuna": 13101
@@ -65,7 +65,7 @@ class UsuarioControllerTest {
 
     private static final String JSON_PERFIL = """
             {
-              "run": 12345678, "runDv": "5", "nombre": "Ana María", "apellidos": "Pérez Soto",
+              "run": "123456785", "nombre": "Ana María", "apellidos": "Pérez Soto",
               "fechaNacimiento": "1991-06-15", "direccion": "Nueva Calle 456",
               "telefono": "+56987654321", "idComuna": 13102
             }
@@ -84,7 +84,7 @@ class UsuarioControllerTest {
     }
 
     private static UsuarioResponse respuesta() {
-        return new UsuarioResponse(7L, 12345678, "5", "Ana", "Pérez", "ana@correo.cl",
+        return new UsuarioResponse(7L, "123456785", "Ana", "Pérez", "ana@correo.cl",
                 LocalDate.of(1990, 5, 20), "Calle Falsa 123", "+56912345678",
                 true, "CLIENTE", "Santiago", "Metropolitana");
     }
@@ -97,7 +97,7 @@ class UsuarioControllerTest {
                 .andExpect(status().isCreated())
                 .andExpect(header().string("Location", "http://localhost/api/v1/usuarios/7"))
                 .andExpect(jsonPath("$.id").value(7))
-                .andExpect(jsonPath("$.tipoUsuario").value("CLIENTE"))
+                .andExpect(jsonPath("$.rol").value("CLIENTE"))
                 .andExpect(jsonPath("$.region").value("Metropolitana"))
                 .andExpect(jsonPath("$.clave").doesNotExist())
                 .andExpect(jsonPath("$.contrasenia").doesNotExist());
@@ -106,10 +106,10 @@ class UsuarioControllerTest {
     @Test
     void registrarConDigitoIncorrectoDevuelve400ConDetallePorCampo() throws Exception {
         mockMvc.perform(post("/api/v1/usuarios").contentType(MediaType.APPLICATION_JSON)
-                        .content(JSON_VALIDO.replace("\"runDv\": \"5\"", "\"runDv\": \"9\"")))
+                        .content(JSON_VALIDO.replace("\"run\": \"123456785\"", "\"run\": \"123456789\"")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.mensaje").value("Datos inválidos"))
-                .andExpect(jsonPath("$.detalles.runDv").exists());
+                .andExpect(jsonPath("$.detalles.run").exists());
         verify(usuarioService, never()).registrar(any());
     }
 
@@ -239,7 +239,7 @@ class UsuarioControllerTest {
                         .contentType(MediaType.APPLICATION_JSON).content(JSON_PERFIL))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.correo").value("ana@correo.cl"))
-                .andExpect(jsonPath("$.run").value(12345678));
+                .andExpect(jsonPath("$.run").value("123456785"));
 
         verify(usuarioService).actualizarPerfil(eq("ana@correo.cl"), any(PerfilRequest.class));
     }
@@ -269,10 +269,10 @@ class UsuarioControllerTest {
         mockMvc.perform(put("/api/v1/usuarios/me")
                         .with(user("ana@correo.cl").roles("CLIENTE"))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(JSON_PERFIL.replace("\"runDv\": \"5\"", "\"runDv\": \"9\"")))
+                        .content(JSON_PERFIL.replace("\"run\": \"123456785\"", "\"run\": \"123456789\"")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.mensaje").value("Datos inválidos"))
-                .andExpect(jsonPath("$.detalles.runDv").exists());
+                .andExpect(jsonPath("$.detalles.run").exists());
         verify(usuarioService, never()).actualizarPerfil(any(), any());
     }
 

@@ -3,8 +3,7 @@ package cl.agenciaproyecta.api.service;
 import java.time.LocalDate;
 
 public record DatosAdministrador(
-        Integer run,
-        String runDv,
+        String run,
         String nombre,
         String apellidos,
         String correo,

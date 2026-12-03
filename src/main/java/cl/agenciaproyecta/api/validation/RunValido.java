@@ -15,7 +15,7 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 public @interface RunValido {
 
-    String message() default "El dígito verificador no corresponde al RUN";
+    String message() default "El RUN no es válido";
 
     Class<?>[] groups() default {};
 

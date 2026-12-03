@@ -1,6 +1,6 @@
 package cl.agenciaproyecta.api.service;
 
-import cl.agenciaproyecta.api.entity.TipoUsuario;
+import cl.agenciaproyecta.api.entity.Rol;
 import cl.agenciaproyecta.api.entity.Usuario;
 import cl.agenciaproyecta.api.repository.UsuarioRepository;
 import cl.agenciaproyecta.api.security.UserDetailsServiceImpl;
@@ -32,14 +32,14 @@ class UserDetailsServiceImplTest {
     private UserDetailsServiceImpl service;
 
     private static Usuario usuario(String rol, boolean activo) {
-        TipoUsuario tipo = new TipoUsuario();
-        tipo.setNombre(rol);
+        Rol r = new Rol();
+        r.setNombre(rol);
 
         Usuario u = new Usuario();
         u.setCorreo("ana@correo.cl");
-        u.setContrasenia("$2a$10$hashDePrueba");
+        u.setPasswordHash("$2a$10$hashDePrueba");
         u.setActivo(activo);
-        u.setTipoUsuario(tipo);
+        u.setRol(r);
         return u;
     }
 

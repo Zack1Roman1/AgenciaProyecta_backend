@@ -6,9 +6,11 @@ import java.util.List;
 public record BlogResponse(
         Long id,
         String titulo,
+        String slug,
+        String descripcionCorta,
         String contenido,
         Boolean visible,
-        LocalDateTime fechaCreacion,
+        LocalDateTime publicadoAt,
         Long autorId,
         String autorNombre,
         String autorCorreo,

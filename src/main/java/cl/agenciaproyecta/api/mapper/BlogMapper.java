@@ -7,13 +7,12 @@ import cl.agenciaproyecta.api.dto.BlogResponse;
 import cl.agenciaproyecta.api.dto.BlogResumenResponse;
 import cl.agenciaproyecta.api.dto.ImagenResumen;
 import cl.agenciaproyecta.api.entity.Blog;
-import cl.agenciaproyecta.api.entity.ImagenUrl;
+import cl.agenciaproyecta.api.entity.BlogImagen;
+import cl.agenciaproyecta.api.entity.Imagen;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
-import java.util.Comparator;
 import java.util.List;
-import java.util.Set;
 
 @Mapper(componentModel = "spring")
 public interface BlogMapper {
@@ -21,31 +20,49 @@ public interface BlogMapper {
     @Mapping(source = "usuario.id", target = "autorId")
     @Mapping(source = "usuario.nombre", target = "autorNombre")
     @Mapping(source = "usuario.correo", target = "autorCorreo")
+    @Mapping(target = "imagenPrincipal", expression = "java(toImagenPrincipal(blog))")
+    @Mapping(target = "imagenes", expression = "java(toImagenes(blog))")
     BlogResponse toResponse(Blog blog);
 
+    @Mapping(target = "imagenPrincipal", expression = "java(toImagenPrincipal(blog))")
+    @Mapping(target = "imagenes", expression = "java(toImagenes(blog))")
     BlogPublicoResponse toPublico(Blog blog);
 
+    @Mapping(target = "imagenPrincipal", expression = "java(toImagenPrincipal(blog))")
     BlogResumenResponse toResumen(Blog blog);
 
     @Mapping(source = "usuario.nombre", target = "autorNombre")
+    @Mapping(target = "imagenPrincipal", expression = "java(toImagenPrincipal(blog))")
     BlogGestionResponse toGestion(Blog blog);
 
-    ImagenResumen toImagenResumen(ImagenUrl imagen);
+    ImagenResumen toImagenResumen(Imagen imagen);
 
-    default List<ImagenResumen> toImagenes(Set<ImagenUrl> imagenes) {
-        if (imagenes == null) {
+    default ImagenResumen toImagenPrincipal(Blog blog) {
+        if (blog == null || blog.getImagenes() == null) {
             return null;
         }
-        return imagenes.stream()
-                .sorted(Comparator.comparing(ImagenUrl::getId))
+        return blog.getImagenes().stream()
+                .filter(relacion -> BlogImagen.TIPO_PRINCIPAL.equals(relacion.getTipo()))
+                .findFirst()
+                .map(BlogImagen::getImagen)
+                .map(this::toImagenResumen)
+                .orElse(null);
+    }
+
+    default List<ImagenResumen> toImagenes(Blog blog) {
+        if (blog == null || blog.getImagenes() == null) {
+            return List.of();
+        }
+        return blog.getImagenes().stream()
+                .map(BlogImagen::getImagen)
                 .map(this::toImagenResumen)
                 .toList();
     }
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "usuario", ignore = true)
-    @Mapping(target = "imagenPrincipal", ignore = true)
     @Mapping(target = "imagenes", ignore = true)
-    @Mapping(target = "fechaCreacion", ignore = true)
+    @Mapping(target = "publicadoAt", ignore = true)
+    @Mapping(target = "deletedAt", ignore = true)
     Blog toEntity(BlogRequest request);
 }

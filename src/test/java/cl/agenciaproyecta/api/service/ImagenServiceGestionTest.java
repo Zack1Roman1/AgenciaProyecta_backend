@@ -3,12 +3,14 @@ package cl.agenciaproyecta.api.service;
 import cl.agenciaproyecta.api.dto.ImagenResponse;
 import cl.agenciaproyecta.api.dto.TipoDueno;
 import cl.agenciaproyecta.api.entity.Blog;
-import cl.agenciaproyecta.api.entity.ImagenUrl;
+import cl.agenciaproyecta.api.entity.BlogImagen;
+import cl.agenciaproyecta.api.entity.Imagen;
 import cl.agenciaproyecta.api.entity.Usuario;
 import cl.agenciaproyecta.api.exception.RecursoNoEncontradoException;
 import cl.agenciaproyecta.api.exception.ReglaNegocioException;
+import cl.agenciaproyecta.api.repository.BlogImagenRepository;
 import cl.agenciaproyecta.api.repository.BlogRepository;
-import cl.agenciaproyecta.api.repository.ImagenUrlRepository;
+import cl.agenciaproyecta.api.repository.ImagenRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -25,7 +27,6 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -38,9 +39,11 @@ import static org.mockito.Mockito.when;
 class ImagenServiceGestionTest {
 
     @Mock
-    private ImagenUrlRepository imagenUrlRepository;
+    private ImagenRepository imagenRepository;
     @Mock
     private BlogRepository blogRepository;
+    @Mock
+    private BlogImagenRepository blogImagenRepository;
     @Mock
     private AlmacenamientoService almacenamiento;
 
@@ -48,7 +51,7 @@ class ImagenServiceGestionTest {
 
     @BeforeEach
     void crearService() {
-        service = new ImagenService(imagenUrlRepository, blogRepository, almacenamiento);
+        service = new ImagenService(imagenRepository, blogRepository, blogImagenRepository, almacenamiento);
     }
 
     private static Authentication sesion(String correo, String rol) {
@@ -65,54 +68,50 @@ class ImagenServiceGestionTest {
         return blog;
     }
 
-    private static ImagenUrl imagen(Long id) {
-        ImagenUrl imagen = new ImagenUrl();
+    private static Imagen imagen(Long id) {
+        Imagen imagen = new Imagen();
         imagen.setId(id);
-        imagen.setUrl("/uploads/blog/" + id + ".jpg");
+        imagen.setRuta("/uploads/blog/" + id + ".jpg");
         return imagen;
     }
 
-    private static void relacionar(Blog blog, ImagenUrl imagen) {
-        blog.getImagenes().add(imagen);
-        imagen.getBlogs().add(blog);
+    private static BlogImagen relacion(Blog blog, Imagen imagen) {
+        BlogImagen relacion = new BlogImagen();
+        relacion.setBlog(blog);
+        relacion.setImagen(imagen);
+        relacion.setTipo(BlogImagen.TIPO_GALERIA);
+        relacion.setOrden(0);
+        return relacion;
     }
 
     // ---------- borrar ----------
 
     @Test
     void borraUnaImagenSinRelacionesYSuArchivo() {
-        ImagenUrl img = imagen(7L);
-        when(imagenUrlRepository.findById(7L)).thenReturn(Optional.of(img));
+        Imagen img = imagen(7L);
+        when(imagenRepository.findById(7L)).thenReturn(Optional.of(img));
+        when(blogImagenRepository.existsByImagenId(7L)).thenReturn(false);
 
         service.eliminar(7L);
 
-        verify(imagenUrlRepository).delete(img);
+        verify(imagenRepository).delete(img);
         verify(almacenamiento).eliminar("/uploads/blog/7.jpg");
     }
 
     @Test
     void noBorraUnaImagenQueEstaEnUnBlog() {
-        ImagenUrl img = imagen(7L);
-        relacionar(blog(1L, "ana@correo.cl"), img);
-        when(imagenUrlRepository.findById(7L)).thenReturn(Optional.of(img));
+        Imagen img = imagen(7L);
+        when(imagenRepository.findById(7L)).thenReturn(Optional.of(img));
+        when(blogImagenRepository.existsByImagenId(7L)).thenReturn(true);
 
         assertThrows(ReglaNegocioException.class, () -> service.eliminar(7L));
-        verify(imagenUrlRepository, never()).delete(any());
+        verify(imagenRepository, never()).delete(any());
         verify(almacenamiento, never()).eliminar(any());
     }
 
     @Test
-    void noBorraUnaImagenQueEsPortadaDeUnBlog() {
-        ImagenUrl img = imagen(7L);
-        when(imagenUrlRepository.findById(7L)).thenReturn(Optional.of(img));
-        when(blogRepository.findByImagenPrincipalId(7L)).thenReturn(List.of(blog(1L, "ana@correo.cl")));
-
-        assertThrows(ReglaNegocioException.class, () -> service.eliminar(7L));
-    }
-
-    @Test
     void borrarInexistenteDevuelve404() {
-        when(imagenUrlRepository.findById(9L)).thenReturn(Optional.empty());
+        when(imagenRepository.findById(9L)).thenReturn(Optional.empty());
 
         assertThrows(RecursoNoEncontradoException.class, () -> service.eliminar(9L));
     }
@@ -120,49 +119,37 @@ class ImagenServiceGestionTest {
     // ---------- desacoplar de todos ----------
 
     @Test
-    void desacoplarDeTodosLimpiaLosBlogs() {
-        ImagenUrl img = imagen(7L);
+    void desacoplarDeTodosLimpiaTodasLasRelaciones() {
+        Imagen img = imagen(7L);
         Blog b = blog(1L, "ana@correo.cl");
-        relacionar(b, img);
-        b.setImagenPrincipal(img);
-        when(imagenUrlRepository.findById(7L)).thenReturn(Optional.of(img));
-        when(blogRepository.findByImagenPrincipalId(7L)).thenReturn(List.of(b));
+        BlogImagen r = relacion(b, img);
+        when(imagenRepository.findById(7L)).thenReturn(Optional.of(img));
+        when(blogImagenRepository.findByImagenId(7L)).thenReturn(List.of(r));
 
         ImagenResponse respuesta = service.desacoplarDeTodos(7L, sesion("admin@correo.cl", "ADMINISTRADOR"));
 
         assertTrue(respuesta.duenos().isEmpty());
-        assertTrue(b.getImagenes().isEmpty());
-        assertNull(b.getImagenPrincipal());
-        verify(imagenUrlRepository, never()).delete(any());
-    }
-
-    @Test
-    void vendedorDesacoplaDeTodosSiTodosLosBlogsSonSuyos() {
-        ImagenUrl img = imagen(7L);
-        relacionar(blog(1L, "ana@correo.cl"), img);
-        when(imagenUrlRepository.findById(7L)).thenReturn(Optional.of(img));
-
-        ImagenResponse respuesta = service.desacoplarDeTodos(7L, sesion("ana@correo.cl", "VENDEDOR"));
-
-        assertTrue(respuesta.duenos().isEmpty());
+        verify(blogImagenRepository).deleteAll(List.of(r));
+        verify(imagenRepository, never()).delete(any());
     }
 
     @Test
     void vendedorDesacoplaDeTodosAunqueLosDuenosNoSeanSuyos() {
-        ImagenUrl img = imagen(7L);
+        Imagen img = imagen(7L);
         Blog ajeno = blog(1L, "otro@correo.cl");
-        relacionar(ajeno, img);
-        when(imagenUrlRepository.findById(7L)).thenReturn(Optional.of(img));
+        BlogImagen r = relacion(ajeno, img);
+        when(imagenRepository.findById(7L)).thenReturn(Optional.of(img));
+        when(blogImagenRepository.findByImagenId(7L)).thenReturn(List.of(r));
 
         ImagenResponse respuesta = service.desacoplarDeTodos(7L, sesion("ana@correo.cl", "VENDEDOR"));
 
         assertTrue(respuesta.duenos().isEmpty());
-        assertTrue(ajeno.getImagenes().isEmpty());
+        verify(blogImagenRepository).deleteAll(List.of(r));
     }
 
     @Test
     void clienteNoPuedeDesacoplar() {
-        when(imagenUrlRepository.findById(7L)).thenReturn(Optional.of(imagen(7L)));
+        when(imagenRepository.findById(7L)).thenReturn(Optional.of(imagen(7L)));
 
         assertThrows(AccessDeniedException.class,
                 () -> service.desacoplarDeTodos(7L, sesion("cliente@correo.cl", "CLIENTE")));
@@ -172,40 +159,45 @@ class ImagenServiceGestionTest {
 
     @Test
     void desacoplaDeUnSoloBlogYDejaLosDemas() {
-        ImagenUrl img = imagen(7L);
+        Imagen img = imagen(7L);
         Blog b1 = blog(1L, "ana@correo.cl");
         Blog b2 = blog(2L, "ana@correo.cl");
-        relacionar(b1, img);
-        relacionar(b2, img);
+        BlogImagen r1 = relacion(b1, img);
+        BlogImagen r2 = relacion(b2, img);
         when(blogRepository.findById(1L)).thenReturn(Optional.of(b1));
-        when(imagenUrlRepository.findById(7L)).thenReturn(Optional.of(img));
+        when(imagenRepository.findById(7L)).thenReturn(Optional.of(img));
+        when(blogImagenRepository.findByBlogIdAndImagenId(1L, 7L)).thenReturn(Optional.of(r1));
+        when(blogImagenRepository.findByImagenId(7L)).thenReturn(List.of(r2));
 
-        ImagenResponse respuesta = service.desacoplarDe(7L, TipoDueno.BLOG, 1L, sesion("ana@correo.cl", "VENDEDOR"));
+        ImagenResponse respuesta = service.desacoplarDe(7L, TipoDueno.BLOG, 1L,
+                sesion("ana@correo.cl", "VENDEDOR"));
 
         assertEquals(1, respuesta.duenos().size());
         assertEquals(2L, respuesta.duenos().get(0).id());
-        assertTrue(b1.getImagenes().isEmpty());
+        verify(blogImagenRepository).delete(r1);
     }
 
     @Test
-    void desacoplarLaPortadaDejaElBlogSinPortada() {
-        ImagenUrl img = imagen(7L);
+    void desacoplarUnaImagenDelBlogLaEliminaDeLaGaleria() {
+        Imagen img = imagen(7L);
         Blog b = blog(1L, "ana@correo.cl");
-        relacionar(b, img);
-        b.setImagenPrincipal(img);
+        BlogImagen r = relacion(b, img);
         when(blogRepository.findById(1L)).thenReturn(Optional.of(b));
-        when(imagenUrlRepository.findById(7L)).thenReturn(Optional.of(img));
+        when(imagenRepository.findById(7L)).thenReturn(Optional.of(img));
+        when(blogImagenRepository.findByBlogIdAndImagenId(1L, 7L)).thenReturn(Optional.of(r));
+        when(blogImagenRepository.findByImagenId(7L)).thenReturn(List.of());
 
         service.desacoplarDeBlog(1L, 7L, sesion("ana@correo.cl", "VENDEDOR"));
 
-        assertNull(b.getImagenPrincipal());
+        verify(blogImagenRepository).delete(r);
     }
 
     @Test
     void desacoplarImagenQueNoEstaEnElBlogDevuelve404() {
         Blog b = blog(1L, "ana@correo.cl");
         when(blogRepository.findById(1L)).thenReturn(Optional.of(b));
-        when(imagenUrlRepository.findById(7L)).thenReturn(Optional.of(imagen(7L)));
+        when(imagenRepository.findById(7L)).thenReturn(Optional.of(imagen(7L)));
+        when(blogImagenRepository.findByBlogIdAndImagenId(1L, 7L)).thenReturn(Optional.empty());
 
         assertThrows(RecursoNoEncontradoException.class,
                 () -> service.desacoplarDeBlog(1L, 7L, sesion("ana@correo.cl", "VENDEDOR")));
@@ -223,24 +215,25 @@ class ImagenServiceGestionTest {
 
     @Test
     void reemplazaElArchivoConservandoLaCarpetaYBorraElAnterior() {
-        ImagenUrl img = imagen(7L);
+        Imagen img = imagen(7L);
         MockMultipartFile archivo = new MockMultipartFile("archivo", "n.png", "image/png", new byte[]{1});
-        when(imagenUrlRepository.findById(7L)).thenReturn(Optional.of(img));
+        when(imagenRepository.findById(7L)).thenReturn(Optional.of(img));
         when(almacenamiento.guardar(any(MultipartFile.class), eq("blog"))).thenReturn("/uploads/blog/nueva.png");
+        when(imagenRepository.saveAndFlush(any(Imagen.class))).thenAnswer(inv -> inv.getArgument(0));
 
         ImagenResponse respuesta = service.reemplazar(7L, archivo, sesion("admin@correo.cl", "ADMINISTRADOR"));
 
-        assertEquals("/uploads/blog/nueva.png", respuesta.url());
+        assertEquals("/uploads/blog/nueva.png", respuesta.ruta());
         verify(almacenamiento).eliminar("/uploads/blog/7.jpg");
     }
 
     @Test
     void siFallaLaBaseSeBorraElArchivoNuevo() {
-        ImagenUrl img = imagen(7L);
+        Imagen img = imagen(7L);
         MockMultipartFile archivo = new MockMultipartFile("archivo", "n.png", "image/png", new byte[]{1});
-        when(imagenUrlRepository.findById(7L)).thenReturn(Optional.of(img));
+        when(imagenRepository.findById(7L)).thenReturn(Optional.of(img));
         when(almacenamiento.guardar(any(MultipartFile.class), eq("blog"))).thenReturn("/uploads/blog/nueva.png");
-        when(imagenUrlRepository.saveAndFlush(any(ImagenUrl.class))).thenThrow(new IllegalStateException("fallo"));
+        when(imagenRepository.saveAndFlush(any(Imagen.class))).thenThrow(new IllegalStateException("fallo"));
 
         assertThrows(IllegalStateException.class,
                 () -> service.reemplazar(7L, archivo, sesion("admin@correo.cl", "ADMINISTRADOR")));

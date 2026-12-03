@@ -52,7 +52,7 @@ class GestionSeguridadTest {
 
     private static final String JSON_VENDEDOR = """
             {
-              "run": 12345678, "runDv": "5", "nombre": "Luis", "apellidos": "Soto",
+              "run": "123456785", "nombre": "Luis", "apellidos": "Soto",
               "correo": "luis@correo.cl", "clave": "Clave12345",
               "fechaNacimiento": "1990-05-20", "direccion": "Calle 1",
               "telefono": "+56912345678", "idComuna": 13101
@@ -61,7 +61,7 @@ class GestionSeguridadTest {
 
     private static final String JSON_PERFIL = """
             {
-              "run": 12345678, "runDv": "5", "nombre": "Luis", "apellidos": "Soto",
+              "run": "123456785", "nombre": "Luis", "apellidos": "Soto",
               "fechaNacimiento": "1990-05-20", "direccion": "Calle 1",
               "telefono": "+56912345678", "idComuna": 13101
             }
@@ -70,14 +70,14 @@ class GestionSeguridadTest {
     @Test
     void adminCreaVendedorYRecibe201() throws Exception {
         when(usuarioService.crearVendedor(any(UsuarioRequest.class))).thenReturn(new UsuarioResponse(
-                8L, 12345678, "5", "Luis", "Soto", "luis@correo.cl", LocalDate.of(1990, 5, 20),
+                8L, "123456785", "Luis", "Soto", "luis@correo.cl", LocalDate.of(1990, 5, 20),
                 "Calle 1", "+56912345678", true, "VENDEDOR", "Santiago", "Metropolitana"));
 
         mockMvc.perform(post("/api/v1/usuarios/vendedores").with(user("admin@correo.cl").roles("ADMINISTRADOR"))
                         .contentType(MediaType.APPLICATION_JSON).content(JSON_VENDEDOR))
                 .andExpect(status().isCreated())
                 .andExpect(header().string("Location", "http://localhost/api/v1/usuarios/8"))
-                .andExpect(jsonPath("$.tipoUsuario").value("VENDEDOR"))
+                .andExpect(jsonPath("$.rol").value("VENDEDOR"))
                 .andExpect(jsonPath("$.clave").doesNotExist());
     }
 
@@ -98,7 +98,7 @@ class GestionSeguridadTest {
     @Test
     void cualquierUsuarioConSesionPuedeEditarSuPerfil() throws Exception {
         when(usuarioService.actualizarPerfil(any(), any())).thenReturn(new UsuarioResponse(
-                8L, 12345678, "5", "Luis", "Soto", "luis@correo.cl", LocalDate.of(1990, 5, 20),
+                8L, "123456785", "Luis", "Soto", "luis@correo.cl", LocalDate.of(1990, 5, 20),
                 "Calle 1", "+56912345678", true, "CLIENTE", "Santiago", "Metropolitana"));
 
         for (String rol : new String[]{"CLIENTE", "VENDEDOR", "ADMINISTRADOR"}) {

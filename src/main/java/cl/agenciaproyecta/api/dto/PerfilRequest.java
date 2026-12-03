@@ -2,8 +2,6 @@ package cl.agenciaproyecta.api.dto;
 
 import cl.agenciaproyecta.api.validation.ConRun;
 import cl.agenciaproyecta.api.validation.RunValido;
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Past;
@@ -19,14 +17,10 @@ import java.time.LocalDate;
 @RunValido
 public record PerfilRequest(
 
-        @NotNull(message = "El RUN es obligatorio")
-        @Min(value = 1_000_000, message = "El RUN no es válido")
-        @Max(value = 99_999_999, message = "El RUN no es válido")
-        Integer run,
-
-        @NotBlank(message = "El dígito verificador es obligatorio")
-        @Pattern(regexp = "[0-9kK]", message = "El dígito verificador debe ser un número o K")
-        String runDv,
+        @NotBlank(message = "El RUN es obligatorio")
+        @Size(min = 7, max = 9, message = "El RUN debe tener entre 7 y 9 caracteres")
+        @Pattern(regexp = "\\d{6,8}[0-9kK]", message = "El RUN debe tener un cuerpo numérico y un dígito verificador")
+        String run,
 
         @NotBlank(message = "El nombre es obligatorio")
         @Size(max = 255, message = "El nombre no puede superar los 255 caracteres")
@@ -54,6 +48,6 @@ public record PerfilRequest(
 
     @Override
     public String toString() {
-        return "PerfilRequest[run=" + run + "-" + runDv + "]";
+        return "PerfilRequest[run=" + run + "]";
     }
 }

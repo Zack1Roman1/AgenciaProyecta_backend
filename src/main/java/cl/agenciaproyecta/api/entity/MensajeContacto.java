@@ -4,18 +4,21 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.CreationTimestamp;
+
+import java.time.LocalDateTime;
 
 /** Mensaje enviado por cualquier visitante desde el formulario de contacto. */
 @Entity
-@Table(name = "contacto")
+@Table(name = "mensaje_contacto")
 @Getter
 @Setter
 @NoArgsConstructor
-public class Contacto {
+public class MensajeContacto {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id_contacto")
+    @Column(name = "id")
     private Long id;
 
     @Column(name = "nombre", nullable = false, length = 100)
@@ -26,4 +29,8 @@ public class Contacto {
 
     @Column(name = "comentario", nullable = false, length = 500)
     private String comentario;
+
+    @CreationTimestamp
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private LocalDateTime createdAt;
 }

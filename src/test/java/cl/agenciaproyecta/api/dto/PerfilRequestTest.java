@@ -22,13 +22,13 @@ class PerfilRequestTest {
         validator = Validation.buildDefaultValidatorFactory().getValidator();
     }
 
-    private static PerfilRequest crear(String runDv, LocalDate fecha, String telefono) {
-        return new PerfilRequest(12345678, runDv, "Ana", "Pérez",
+    private static PerfilRequest crear(String run, LocalDate fecha, String telefono) {
+        return new PerfilRequest(run, "Ana", "Pérez",
                 fecha, "Calle Falsa 123", telefono, 13101);
     }
 
     private static PerfilRequest valido() {
-        return crear("5", LocalDate.of(1990, 5, 20), "+56912345678");
+        return crear("123456785", LocalDate.of(1990, 5, 20), "+56912345678");
     }
 
     private static Set<String> camposConError(PerfilRequest request) {
@@ -45,25 +45,25 @@ class PerfilRequestTest {
 
     @Test
     void todosLosCamposSonObligatorios() {
-        PerfilRequest vacio = new PerfilRequest(null, null, null, null,
+        PerfilRequest vacio = new PerfilRequest(null, null, null,
                 null, null, null, null);
-        assertEquals(8, camposConError(vacio).size());
+        assertEquals(7, camposConError(vacio).size());
     }
 
     @Test
     void digitoVerificadorQueNoCorrespondeEsInvalido() {
-        assertEquals(Set.of("runDv"), camposConError(crear("9", LocalDate.of(1990, 5, 20), "+56912345678")));
+        assertEquals(Set.of("run"), camposConError(crear("123456789", LocalDate.of(1990, 5, 20), "+56912345678")));
     }
 
     @Test
     void fechaFuturaEsInvalida() {
         assertEquals(Set.of("fechaNacimiento"),
-                camposConError(crear("5", LocalDate.now().plusDays(1), "+56912345678")));
+                camposConError(crear("123456785", LocalDate.now().plusDays(1), "+56912345678")));
     }
 
     @Test
     void telefonoConLetrasEsInvalido() {
         assertEquals(Set.of("telefono"),
-                camposConError(crear("5", LocalDate.of(1990, 5, 20), "abc")));
+                camposConError(crear("123456785", LocalDate.of(1990, 5, 20), "abc")));
     }
 }

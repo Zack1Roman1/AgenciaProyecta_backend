@@ -5,14 +5,14 @@ import cl.agenciaproyecta.api.dto.UsuarioRequest;
 import cl.agenciaproyecta.api.dto.UsuarioResponse;
 import cl.agenciaproyecta.api.entity.Comuna;
 import cl.agenciaproyecta.api.entity.Region;
-import cl.agenciaproyecta.api.entity.TipoUsuario;
+import cl.agenciaproyecta.api.entity.Rol;
 import cl.agenciaproyecta.api.entity.Usuario;
 import cl.agenciaproyecta.api.exception.RecursoNoEncontradoException;
 import cl.agenciaproyecta.api.exception.ReglaNegocioException;
 import cl.agenciaproyecta.api.mapper.UsuarioMapperImpl;
 import cl.agenciaproyecta.api.repository.BlogRepository;
 import cl.agenciaproyecta.api.repository.ComunaRepository;
-import cl.agenciaproyecta.api.repository.TipoUsuarioRepository;
+import cl.agenciaproyecta.api.repository.RolRepository;
 import cl.agenciaproyecta.api.repository.UsuarioRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -38,7 +38,7 @@ class UsuarioServiceTest {
     @Mock
     private UsuarioRepository usuarioRepository;
     @Mock
-    private TipoUsuarioRepository tipoUsuarioRepository;
+    private RolRepository rolRepository;
     @Mock
     private ComunaRepository comunaRepository;
     @Mock
@@ -50,12 +50,12 @@ class UsuarioServiceTest {
 
     @BeforeEach
     void crearService() {
-        service = new UsuarioService(usuarioRepository, tipoUsuarioRepository,
+        service = new UsuarioService(usuarioRepository, rolRepository,
                 comunaRepository, passwordEncoder, new UsuarioMapperImpl(), blogRepository);
     }
 
     private static UsuarioRequest requestValido() {
-        return new UsuarioRequest(6000000, "k", "Ana", "Pérez", "ana@correo.cl",
+        return new UsuarioRequest("6000000k", "Ana", "Pérez", "ana@correo.cl",
                 "Clave12345", LocalDate.of(1990, 5, 20), "Calle Falsa 123",
                 "+56912345678", 13101);
     }
@@ -69,12 +69,12 @@ class UsuarioServiceTest {
         comuna.setId(13101);
         comuna.setNombre("Santiago");
         comuna.setRegion(region);
-        TipoUsuario cliente = new TipoUsuario();
+        Rol cliente = new Rol();
         cliente.setId(3L);
         cliente.setNombre("CLIENTE");
 
         when(comunaRepository.findById(13101)).thenReturn(Optional.of(comuna));
-        when(tipoUsuarioRepository.findByNombre("CLIENTE")).thenReturn(Optional.of(cliente));
+        when(rolRepository.findByNombre("CLIENTE")).thenReturn(Optional.of(cliente));
         when(passwordEncoder.encode("Clave12345")).thenReturn("HASH");
         when(usuarioRepository.save(any(Usuario.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -84,10 +84,11 @@ class UsuarioServiceTest {
         verify(usuarioRepository).save(captor.capture());
         Usuario guardado = captor.getValue();
 
-        assertEquals("HASH", guardado.getContrasenia());
-        assertEquals("K", guardado.getRunDv());
-        assertEquals("CLIENTE", guardado.getTipoUsuario().getNombre());
-        assertEquals("CLIENTE", respuesta.tipoUsuario());
+        assertEquals("HASH", guardado.getPasswordHash());
+        assertEquals("6000000K", guardado.getRun());
+        assertEquals("CLIENTE", guardado.getRol().getNombre());
+        assertEquals("CLIENTE", respuesta.rol());
+        assertEquals("6000000K", respuesta.run());
         assertEquals("Santiago", respuesta.comuna());
         assertEquals("Metropolitana", respuesta.region());
     }
@@ -102,7 +103,7 @@ class UsuarioServiceTest {
 
     @Test
     void runRepetidoLanzaReglaDeNegocio() {
-        when(usuarioRepository.existsByRun(6000000)).thenReturn(true);
+        when(usuarioRepository.existsByRun("6000000K")).thenReturn(true);
 
         assertThrows(ReglaNegocioException.class, () -> service.registrar(requestValido()));
         verify(usuarioRepository, never()).save(any());
@@ -122,6 +123,7 @@ class UsuarioServiceTest {
 
         assertThrows(RecursoNoEncontradoException.class, () -> service.buscarPorId(99L));
     }
+
     @Test
     void buscarPorCorreoInexistenteLanzaRecursoNoEncontrado() {
         when(usuarioRepository.findByCorreo("nadie@correo.cl")).thenReturn(Optional.empty());
@@ -132,7 +134,7 @@ class UsuarioServiceTest {
     // ---- Perfil editable -------------------------------------------------------------------
 
     private static PerfilRequest perfilValido() {
-        return new PerfilRequest(12345678, "5", "Ana María", "Pérez Soto",
+        return new PerfilRequest("123456785", "Ana María", "Pérez Soto",
                 LocalDate.of(1991, 6, 15), "Nueva Calle 456", "+56987654321", 13102);
     }
 
@@ -146,22 +148,21 @@ class UsuarioServiceTest {
         comuna.setNombre("Santiago");
         comuna.setRegion(region);
 
-        TipoUsuario cliente = new TipoUsuario();
+        Rol cliente = new Rol();
         cliente.setId(3L);
         cliente.setNombre("CLIENTE");
 
         Usuario usuario = new Usuario();
         usuario.setId(7L);
-        usuario.setRun(11111111);
-        usuario.setRunDv("1");
+        usuario.setRun("111111111");
         usuario.setNombre("Ana");
         usuario.setApellidos("Pérez");
         usuario.setCorreo("ana@correo.cl");
-        usuario.setContrasenia("HASH");
+        usuario.setPasswordHash("HASH");
         usuario.setFechaNacimiento(LocalDate.of(1990, 5, 20));
         usuario.setDireccion("Calle 1");
         usuario.setTelefono("+56912345678");
-        usuario.setTipoUsuario(cliente);
+        usuario.setRol(cliente);
         usuario.setComuna(comuna);
         usuario.setActivo(true);
         return usuario;
@@ -180,14 +181,13 @@ class UsuarioServiceTest {
         nuevaComuna.setRegion(region);
 
         when(usuarioRepository.findByCorreo("ana@correo.cl")).thenReturn(Optional.of(usuario));
-        when(usuarioRepository.existsByRunAndIdNot(12345678, 7L)).thenReturn(false);
+        when(usuarioRepository.existsByRunAndIdNot("123456785", 7L)).thenReturn(false);
         when(comunaRepository.findById(13102)).thenReturn(Optional.of(nuevaComuna));
         when(usuarioRepository.save(usuario)).thenReturn(usuario);
 
         UsuarioResponse respuesta = service.actualizarPerfil("ana@correo.cl", perfilValido());
 
-        assertEquals(12345678, usuario.getRun());
-        assertEquals("5", usuario.getRunDv());
+        assertEquals("123456785", usuario.getRun());
         assertEquals("Ana María", usuario.getNombre());
         assertEquals("Pérez Soto", usuario.getApellidos());
         assertEquals(LocalDate.of(1991, 6, 15), usuario.getFechaNacimiento());
@@ -197,8 +197,8 @@ class UsuarioServiceTest {
 
         // Datos que el perfil no puede cambiar
         assertEquals("ana@correo.cl", usuario.getCorreo());
-        assertEquals("HASH", usuario.getContrasenia());
-        assertEquals("CLIENTE", usuario.getTipoUsuario().getNombre());
+        assertEquals("HASH", usuario.getPasswordHash());
+        assertEquals("CLIENTE", usuario.getRol().getNombre());
 
         assertEquals("Cerrillos", respuesta.comuna());
         assertEquals("ana@correo.cl", respuesta.correo());
@@ -208,7 +208,7 @@ class UsuarioServiceTest {
     void actualizarPerfilConRunDeOtroUsuarioLanzaReglaDeNegocio() {
         Usuario usuario = usuarioExistente();
         when(usuarioRepository.findByCorreo("ana@correo.cl")).thenReturn(Optional.of(usuario));
-        when(usuarioRepository.existsByRunAndIdNot(12345678, 7L)).thenReturn(true);
+        when(usuarioRepository.existsByRunAndIdNot("123456785", 7L)).thenReturn(true);
 
         assertThrows(ReglaNegocioException.class,
                 () -> service.actualizarPerfil("ana@correo.cl", perfilValido()));
@@ -219,7 +219,7 @@ class UsuarioServiceTest {
     void actualizarPerfilConComunaInexistenteLanzaRecursoNoEncontrado() {
         Usuario usuario = usuarioExistente();
         when(usuarioRepository.findByCorreo("ana@correo.cl")).thenReturn(Optional.of(usuario));
-        when(usuarioRepository.existsByRunAndIdNot(12345678, 7L)).thenReturn(false);
+        when(usuarioRepository.existsByRunAndIdNot("123456785", 7L)).thenReturn(false);
         when(comunaRepository.findById(13102)).thenReturn(Optional.empty());
 
         assertThrows(RecursoNoEncontradoException.class,
@@ -234,5 +234,4 @@ class UsuarioServiceTest {
         assertThrows(RecursoNoEncontradoException.class,
                 () -> service.actualizarPerfil("nadie@correo.cl", perfilValido()));
     }
-
 }

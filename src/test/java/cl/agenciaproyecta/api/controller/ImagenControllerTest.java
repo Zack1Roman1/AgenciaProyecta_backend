@@ -3,7 +3,7 @@ package cl.agenciaproyecta.api.controller;
 import cl.agenciaproyecta.api.dto.DuenoResponse;
 import cl.agenciaproyecta.api.dto.ImagenResponse;
 import cl.agenciaproyecta.api.dto.PageResponse;
-import cl.agenciaproyecta.api.entity.ImagenUrl;
+import cl.agenciaproyecta.api.entity.Imagen;
 import cl.agenciaproyecta.api.exception.ArchivoNoValidoException;
 import cl.agenciaproyecta.api.exception.RecursoNoEncontradoException;
 import cl.agenciaproyecta.api.security.JwtService;
@@ -51,7 +51,7 @@ class ImagenControllerTest {
     private UserDetailsService userDetailsService;
 
     private static ImagenResponse respuestaImagen() {
-        return new ImagenResponse(7L, "/uploads/blog/a.jpg",
+        return new ImagenResponse(7L, "/uploads/blog/a.jpg", "Portada del blog",
                 List.of(new DuenoResponse("BLOG", 1L)));
     }
 
@@ -84,7 +84,7 @@ class ImagenControllerTest {
 
         mockMvc.perform(get("/api/v1/imagenes/7").with(user("vendedor@correo.cl").roles("VENDEDOR")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.url").value("/uploads/blog/a.jpg"))
+                .andExpect(jsonPath("$.ruta").value("/uploads/blog/a.jpg"))
                 .andExpect(jsonPath("$.duenos[0].id").value(1));
     }
 
@@ -100,7 +100,7 @@ class ImagenControllerTest {
     @Test
     void subirImagenSinDuenoComoVendedorDevuelve201() throws Exception {
         when(imagenService.subir(any(MultipartFile.class), eq("general")))
-                .thenReturn(new ImagenResponse(8L, "/uploads/general/b.png", List.of()));
+                .thenReturn(new ImagenResponse(8L, "/uploads/general/b.png", null, List.of()));
 
         MockMultipartFile archivo = new MockMultipartFile("archivo", "b.png",
                 "image/png", new byte[]{1});
@@ -135,7 +135,7 @@ class ImagenControllerTest {
     @Test
     void ordenarPorUnCampoInexistenteDevuelve400() throws Exception {
         when(imagenService.listar(any()))
-                .thenThrow(new PropertyReferenceException("string", TypeInformation.of(ImagenUrl.class), List.of()));
+                .thenThrow(new PropertyReferenceException("string", TypeInformation.of(Imagen.class), List.of()));
 
         mockMvc.perform(get("/api/v1/imagenes").param("sort", "string")
                         .with(user("admin@correo.cl").roles("ADMINISTRADOR")))

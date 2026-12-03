@@ -4,6 +4,7 @@ import cl.agenciaproyecta.api.dto.BlogPublicoResponse;
 import cl.agenciaproyecta.api.dto.BlogRequest;
 import cl.agenciaproyecta.api.dto.BlogResponse;
 import cl.agenciaproyecta.api.dto.BlogResumenResponse;
+import cl.agenciaproyecta.api.dto.DuenoResponse;
 import cl.agenciaproyecta.api.dto.ImagenResumen;
 import cl.agenciaproyecta.api.dto.ImagenResponse;
 import cl.agenciaproyecta.api.dto.PageResponse;
@@ -73,23 +74,24 @@ class BlogControllerTest {
     }
 
     private static ImagenResumen imagenResumen() {
-        return new ImagenResumen(7L, "/uploads/blog/a.jpg");
+        return new ImagenResumen(7L, "/uploads/blog/a.jpg", "Portada del blog");
     }
 
     private static BlogResponse respuestaBlog() {
-        return new BlogResponse(1L, "Mi blog", "Contenido del blog", true,
+        return new BlogResponse(1L, "Mi blog", "mi-blog", "Resumen", "Contenido del blog", true,
                 LocalDateTime.of(2026, 11, 3, 12, 0), 3L, "Ana", "ana@correo.cl",
                 imagenResumen(), List.of(imagenResumen()));
     }
 
     private static BlogPublicoResponse respuestaBlogPublico() {
-        return new BlogPublicoResponse(1L, "Mi blog", "Contenido del blog",
-                LocalDateTime.of(2026, 11, 3, 12, 0), imagenResumen(), List.of(imagenResumen()));
+        return new BlogPublicoResponse(1L, "Mi blog", "mi-blog", "Resumen",
+                "Contenido del blog", LocalDateTime.of(2026, 11, 3, 12, 0),
+                imagenResumen(), List.of(imagenResumen()));
     }
 
     private static ImagenResponse respuestaImagen() {
-        return new ImagenResponse(7L, "/uploads/blog/a.jpg",
-                List.of(new cl.agenciaproyecta.api.dto.DuenoResponse("BLOG", 1L)));
+        return new ImagenResponse(7L, "/uploads/blog/a.jpg", "Portada del blog",
+                List.of(new DuenoResponse("BLOG", 1L)));
     }
 
     @Test
@@ -102,9 +104,10 @@ class BlogControllerTest {
                 .andExpect(status().isCreated())
                 .andExpect(header().string("Location", "http://localhost/api/v1/blogs/1"))
                 .andExpect(jsonPath("$.titulo").value("Mi blog"))
+                .andExpect(jsonPath("$.slug").value("mi-blog"))
                 .andExpect(jsonPath("$.autorCorreo").value("ana@correo.cl"))
                 .andExpect(jsonPath("$.imagenPrincipal.id").value(7))
-                .andExpect(jsonPath("$.imagenes[0].url").value("/uploads/blog/a.jpg"));
+                .andExpect(jsonPath("$.imagenes[0].ruta").value("/uploads/blog/a.jpg"));
     }
 
     @Test
@@ -132,12 +135,13 @@ class BlogControllerTest {
     void listarEsPublico() throws Exception {
         when(blogService.listar(any()))
                 .thenReturn(new PageResponse<>(List.of(new BlogResumenResponse(1L, "Mi blog",
-                        LocalDateTime.of(2026, 11, 3, 12, 0), imagenResumen())),
+                        "mi-blog", "Resumen", LocalDateTime.of(2026, 11, 3, 12, 0), imagenResumen())),
                         0, 20, 1, 1));
 
         mockMvc.perform(get("/api/v1/blogs"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.contenido[0].titulo").value("Mi blog"))
+                .andExpect(jsonPath("$.contenido[0].slug").value("mi-blog"))
                 .andExpect(jsonPath("$.totalElementos").value(1));
     }
 
@@ -184,7 +188,8 @@ class BlogControllerTest {
 
         mockMvc.perform(get("/api/v1/blogs/1/imagen"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.url").value("/uploads/blog/a.jpg"));
+                .andExpect(jsonPath("$.ruta").value("/uploads/blog/a.jpg"))
+                .andExpect(jsonPath("$.alt").value("Portada del blog"));
     }
 
     @Test
@@ -201,7 +206,8 @@ class BlogControllerTest {
 
         mockMvc.perform(get("/api/v1/blogs/1/imagenes"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id").value(7));
+                .andExpect(jsonPath("$[0].id").value(7))
+                .andExpect(jsonPath("$[0].ruta").value("/uploads/blog/a.jpg"));
     }
 
     @Test
@@ -215,7 +221,7 @@ class BlogControllerTest {
         mockMvc.perform(multipart("/api/v1/blogs/1/imagenes").file(archivo).with(vendedor()))
                 .andExpect(status().isCreated())
                 .andExpect(header().string("Location", "http://localhost/api/v1/blogs/1/imagenes/7"))
-                .andExpect(jsonPath("$.url").value("/uploads/blog/a.jpg"));
+                .andExpect(jsonPath("$.ruta").value("/uploads/blog/a.jpg"));
     }
 
     @Test

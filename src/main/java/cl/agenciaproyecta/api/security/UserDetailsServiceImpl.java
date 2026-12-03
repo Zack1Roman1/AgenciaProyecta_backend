@@ -16,7 +16,7 @@ public class UserDetailsServiceImpl implements UserDetailsService {
 
     private final UsuarioRepository usuarioRepository;
 
-    // tipoUsuario es LAZY: se lee dentro de la transacción
+    // rol es LAZY: se lee dentro de la transacción
     @Override
     @Transactional(readOnly = true)
     public UserDetails loadUserByUsername(String correo) throws UsernameNotFoundException {
@@ -25,8 +25,8 @@ public class UserDetailsServiceImpl implements UserDetailsService {
 
         return User.builder()
                 .username(usuario.getCorreo())
-                .password(usuario.getContrasenia())
-                .roles(usuario.getTipoUsuario().getNombre()) // agrega el prefijo ROLE_: ROLE_CLIENTE
+                .password(usuario.getPasswordHash())
+                .roles(usuario.getRol().getNombre()) // agrega el prefijo ROLE_: ROLE_CLIENTE
                 .disabled(!usuario.getActivo())
                 .build();
     }

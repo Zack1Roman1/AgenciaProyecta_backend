@@ -13,6 +13,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.util.Locale;
 
 @Component
 @RequiredArgsConstructor
@@ -60,8 +61,7 @@ public class AdministradorInicialRunner implements ApplicationRunner {
 
         validarDatos();
         DatosAdministrador datos = new DatosAdministrador(
-                parseEntero("ADMIN_RUN", adminRun, 1_000_000, 99_999_999),
-                adminRunDv.trim().toUpperCase(),
+                runNormalizado(),
                 adminNombre.trim(),
                 adminApellidos.trim(),
                 adminEmail.trim(),
@@ -78,6 +78,16 @@ public class AdministradorInicialRunner implements ApplicationRunner {
         }
 
         usuarioService.crearAdministradorSiNoExiste(datos);
+    }
+
+    /** El RUN se configura en dos partes (cuerpo y DV) y se guarda normalizado en un solo campo. */
+    private String runNormalizado() {
+        int cuerpo = parseEntero("ADMIN_RUN", adminRun, 1_000_000, 99_999_999);
+        String run = cuerpo + adminRunDv.trim().toUpperCase(Locale.ROOT);
+        if (!RunUtil.esValido(run)) {
+            throw new IllegalStateException("ADMIN_RUN y ADMIN_RUN_DV no forman un RUN válido");
+        }
+        return RunUtil.normalizar(run);
     }
 
     private void validarDatos() {

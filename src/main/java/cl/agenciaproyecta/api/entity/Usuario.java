@@ -1,15 +1,12 @@
 package cl.agenciaproyecta.api.entity;
 
-
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
-
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "usuario")
@@ -18,18 +15,14 @@ import java.time.LocalDate;
 @NoArgsConstructor
 public class Usuario {
 
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id_usuario")
+    @Column(name = "id")
     private Long id;
 
-    @Column(name = "run", nullable = false, unique = true)
-    private Integer run;
-
-    @JdbcTypeCode(SqlTypes.CHAR)
-    @Column(name = "run_dv", nullable = false, unique = false, length = 1)
-    private String runDv;
+    /** RUN normalizado: sin puntos ni guion, con dígito verificador. */
+    @Column(name = "run", nullable = false, unique = true, length = 9)
+    private String run;
 
     @Column(name = "apellidos", nullable = false)
     private String apellidos;
@@ -49,22 +42,20 @@ public class Usuario {
     @Column(name = "telefono", nullable = false, length = 15)
     private String telefono;
 
-    @Column(name = "contrasenia", nullable = false)
-    private String contrasenia;
+    @Column(name = "password_hash", nullable = false)
+    private String passwordHash;
 
     @Column(name = "activo", nullable = false)
     private Boolean activo = true;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "tipo_usuario_id_tipo_usuario", nullable = false)
-    private TipoUsuario tipoUsuario;
+    @JoinColumn(name = "rol_id", nullable = false)
+    private Rol rol;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "comuna_id_comuna", nullable = false)
+    @JoinColumn(name = "comuna_id", nullable = false)
     private Comuna comuna;
 
-
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
 }
-
-
-

@@ -3,12 +3,13 @@ package cl.agenciaproyecta.api.service;
 import cl.agenciaproyecta.api.dto.BlogRequest;
 import cl.agenciaproyecta.api.dto.BlogResponse;
 import cl.agenciaproyecta.api.entity.Blog;
-import cl.agenciaproyecta.api.entity.ImagenUrl;
+import cl.agenciaproyecta.api.entity.Imagen;
 import cl.agenciaproyecta.api.entity.Usuario;
 import cl.agenciaproyecta.api.exception.RecursoNoEncontradoException;
 import cl.agenciaproyecta.api.mapper.BlogMapperImpl;
+import cl.agenciaproyecta.api.repository.BlogImagenRepository;
 import cl.agenciaproyecta.api.repository.BlogRepository;
-import cl.agenciaproyecta.api.repository.ImagenUrlRepository;
+import cl.agenciaproyecta.api.repository.ImagenRepository;
 import cl.agenciaproyecta.api.repository.UsuarioRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -41,7 +42,9 @@ class BlogServiceGestionTest {
     @Mock
     private BlogRepository blogRepository;
     @Mock
-    private ImagenUrlRepository imagenUrlRepository;
+    private ImagenRepository imagenRepository;
+    @Mock
+    private BlogImagenRepository blogImagenRepository;
     @Mock
     private UsuarioRepository usuarioRepository;
 
@@ -49,7 +52,8 @@ class BlogServiceGestionTest {
 
     @BeforeEach
     void crearService() {
-        service = new BlogService(blogRepository, imagenUrlRepository, usuarioRepository, new BlogMapperImpl());
+        service = new BlogService(blogRepository, imagenRepository, blogImagenRepository,
+                usuarioRepository, new BlogMapperImpl());
     }
 
     private static Authentication sesion(String correo, String rol) {
@@ -65,35 +69,30 @@ class BlogServiceGestionTest {
         Blog blog = new Blog();
         blog.setId(1L);
         blog.setTitulo("Mi blog");
+        blog.setSlug("mi-blog");
         blog.setContenido("Contenido");
         blog.setVisible(true);
-        blog.setFechaCreacion(LocalDateTime.now());
+        blog.setPublicadoAt(LocalDateTime.now());
         blog.setUsuario(autor);
         return blog;
     }
 
-    private static ImagenUrl imagen(Long id) {
-        ImagenUrl imagen = new ImagenUrl();
+    private static Imagen imagen(Long id) {
+        Imagen imagen = new Imagen();
         imagen.setId(id);
-        imagen.setUrl("/uploads/blog/" + id + ".jpg");
+        imagen.setRuta("/uploads/blog/" + id + ".jpg");
         return imagen;
     }
 
     @Test
-    void eliminarQuitaLaAsociacionConLasImagenesPeroNoLasBorra() {
+    void eliminarBorraElBlogPeroNoLasImagenes() {
         Blog blog = blog();
-        ImagenUrl img = imagen(7L);
-        blog.getImagenes().add(img);
-        blog.setImagenPrincipal(img);
-        img.getBlogs().add(blog);
         when(blogRepository.findById(1L)).thenReturn(Optional.of(blog));
 
         service.eliminar(1L, sesion("ana@correo.cl", "VENDEDOR"));
 
-        assertTrue(blog.getImagenes().isEmpty());
-        assertTrue(img.getBlogs().isEmpty());
         verify(blogRepository).delete(blog);
-        verify(imagenUrlRepository, never()).delete(any());
+        verify(imagenRepository, never()).delete(any());
     }
 
     @Test
@@ -166,7 +165,8 @@ class BlogServiceGestionTest {
         when(blogRepository.save(any(Blog.class))).thenAnswer(inv -> inv.getArgument(0));
 
         BlogResponse respuesta = service.actualizar(1L,
-                new BlogRequest("Nuevo", "Texto nuevo", null, null), sesion("ana@correo.cl", "VENDEDOR"));
+                new BlogRequest("Nuevo", null, null, "Texto nuevo", null, null),
+                sesion("ana@correo.cl", "VENDEDOR"));
 
         assertEquals("Nuevo", respuesta.titulo());
         assertEquals("Texto nuevo", respuesta.contenido());
@@ -176,13 +176,14 @@ class BlogServiceGestionTest {
     @Test
     void actualizarConPortadaLaAgregaALaGaleria() {
         Blog blog = blog();
-        ImagenUrl portada = imagen(7L);
+        Imagen portada = imagen(7L);
         when(blogRepository.findById(1L)).thenReturn(Optional.of(blog));
-        when(imagenUrlRepository.findById(7L)).thenReturn(Optional.of(portada));
+        when(imagenRepository.findById(7L)).thenReturn(Optional.of(portada));
         when(blogRepository.save(any(Blog.class))).thenAnswer(inv -> inv.getArgument(0));
 
         BlogResponse respuesta = service.actualizar(1L,
-                new BlogRequest("Mi blog", "Contenido", true, 7L), sesion("ana@correo.cl", "VENDEDOR"));
+                new BlogRequest("Mi blog", null, null, "Contenido", true, 7L),
+                sesion("ana@correo.cl", "VENDEDOR"));
 
         assertEquals(7L, respuesta.imagenPrincipal().id());
         assertEquals(1, respuesta.imagenes().size());
@@ -191,7 +192,8 @@ class BlogServiceGestionTest {
     @Test
     void clienteNoPuedeActualizar() {
         assertThrows(AccessDeniedException.class, () -> service.actualizar(1L,
-                new BlogRequest("x", "y", null, null), sesion("cliente@correo.cl", "CLIENTE")));
+                new BlogRequest("x", null, null, "y", null, null),
+                sesion("cliente@correo.cl", "CLIENTE")));
     }
 
     @Test

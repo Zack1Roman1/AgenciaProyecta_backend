@@ -1,12 +1,12 @@
 package cl.agenciaproyecta.api.controller;
 
-import cl.agenciaproyecta.api.dto.ContactoRequest;
-import cl.agenciaproyecta.api.dto.ContactoResponse;
+import cl.agenciaproyecta.api.dto.MensajeContactoRequest;
+import cl.agenciaproyecta.api.dto.MensajeContactoResponse;
 import cl.agenciaproyecta.api.dto.PageResponse;
 import cl.agenciaproyecta.api.exception.RecursoNoEncontradoException;
 import cl.agenciaproyecta.api.security.JwtService;
 import cl.agenciaproyecta.api.security.SecurityConfig;
-import cl.agenciaproyecta.api.service.ContactoService;
+import cl.agenciaproyecta.api.service.MensajeContactoService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -16,6 +16,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -29,15 +30,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(ContactoController.class)
+@WebMvcTest(MensajeContactoController.class)
 @Import(SecurityConfig.class)
-class ContactoControllerTest {
+class MensajeContactoControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
 
     @MockitoBean
-    private ContactoService contactoService;
+    private MensajeContactoService mensajeContactoService;
 
     @MockitoBean
     private JwtService jwtService;
@@ -49,13 +50,14 @@ class ContactoControllerTest {
             {"nombre": "Ana", "correo": "ana@correo.cl", "comentario": "Hola, quiero más información"}
             """;
 
-    private static ContactoResponse respuesta() {
-        return new ContactoResponse(1L, "Ana", "ana@correo.cl", "Hola, quiero más información");
+    private static MensajeContactoResponse respuesta() {
+        return new MensajeContactoResponse(1L, "Ana", "ana@correo.cl",
+                "Hola, quiero más información", LocalDateTime.of(2026, 11, 3, 12, 0));
     }
 
     @Test
     void crearSinSesionDevuelve201ConLocation() throws Exception {
-        when(contactoService.crear(any(ContactoRequest.class))).thenReturn(respuesta());
+        when(mensajeContactoService.crear(any(MensajeContactoRequest.class))).thenReturn(respuesta());
 
         mockMvc.perform(post("/api/v1/contactos")
                         .contentType(MediaType.APPLICATION_JSON).content(JSON_VALIDO))
@@ -73,7 +75,7 @@ class ContactoControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detalles.correo").exists());
 
-        verify(contactoService, never()).crear(any());
+        verify(mensajeContactoService, never()).crear(any());
     }
 
     @Test
@@ -84,7 +86,7 @@ class ContactoControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detalles.comentario").exists());
 
-        verify(contactoService, never()).crear(any());
+        verify(mensajeContactoService, never()).crear(any());
     }
 
     @Test
@@ -96,12 +98,12 @@ class ContactoControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detalles.comentario").exists());
 
-        verify(contactoService, never()).crear(any());
+        verify(mensajeContactoService, never()).crear(any());
     }
 
     @Test
     void listarComoAdministradorDevuelve200() throws Exception {
-        when(contactoService.listar(any()))
+        when(mensajeContactoService.listar(any()))
                 .thenReturn(new PageResponse<>(List.of(respuesta()), 0, 20, 1, 1));
 
         mockMvc.perform(get("/api/v1/contactos").with(user("admin@correo.cl").roles("ADMINISTRADOR")))
@@ -124,7 +126,7 @@ class ContactoControllerTest {
 
     @Test
     void buscarComoAdministradorDevuelve200() throws Exception {
-        when(contactoService.buscarPorId(1L)).thenReturn(respuesta());
+        when(mensajeContactoService.buscarPorId(1L)).thenReturn(respuesta());
 
         mockMvc.perform(get("/api/v1/contactos/1").with(user("admin@correo.cl").roles("ADMINISTRADOR")))
                 .andExpect(status().isOk())
@@ -133,7 +135,8 @@ class ContactoControllerTest {
 
     @Test
     void buscarInexistenteDevuelve404() throws Exception {
-        when(contactoService.buscarPorId(99L)).thenThrow(new RecursoNoEncontradoException("Contacto", 99L));
+        when(mensajeContactoService.buscarPorId(99L))
+                .thenThrow(new RecursoNoEncontradoException("Mensaje de contacto", 99L));
 
         mockMvc.perform(get("/api/v1/contactos/99").with(user("admin@correo.cl").roles("ADMINISTRADOR")))
                 .andExpect(status().isNotFound());

@@ -1,10 +1,12 @@
 # Agencia Proyecta — Backend
 
-API REST de Agencia Proyecta, construida con Spring Boot para la primera fase de la marca:
-autenticación, usuarios, regiones y comunas, blogs, contacto e imágenes.
+API REST de Agencia Proyecta construida con Spring Boot: autenticación, usuarios,
+regiones y comunas, blogs, contacto, imágenes y el esquema del catálogo de
+perfumes vendible por unidad.
 
-Esta es la **primera fase**. El catálogo de perfumes (productos, tallas, temporadas y tops)
-se incorpora en una fase posterior, cuando el modelo de datos esté aprobado.
+El catálogo ya tiene modelo de datos y seed, pero todavía **no expone endpoints
+públicos ni de gestión**. Los 104 perfumes del catálogo web se cargan como
+borradores para completarlos antes de venderlos.
 
 ## Stack
 
@@ -21,14 +23,22 @@ se incorpora en una fase posterior, cuando el modelo de datos esté aprobado.
 | --- | --- |
 | Login con JWT y roles `ADMINISTRADOR`, `VENDEDOR`, `CLIENTE` | Activo |
 | Registro, perfil, listado y gestión de usuarios | Activo |
+| RUN chileno normalizado en un solo campo (cuerpo + DV) | Activo |
 | Regiones y comunas de Chile (16 y 346) | Activo |
 | Blogs con portada y galería de imágenes | Activo |
-| Formulario de contacto | Activo |
+| Formulario de contacto (`mensaje_contacto`) | Activo |
 | Subida y gestión de imágenes en volumen persistente | Activo |
-| Catálogo de perfumes | Fase posterior |
+| Esquema del catálogo: marcas, categorías, etiquetas, notas y perfumes | Activo |
+| Seed de 104 perfumes como borradores (`ml = 0`, `activo = false`) | Activo |
+| API pública y CRUD del catálogo | Fase posterior |
+| Ventas, pagos y generador de catálogos | Solo esquema |
 
-No forman parte de esta fase: login con Google, Redis, correo SMTP, carrito, boletas ni
-productos de tecnología. Esas piezas se eliminaron del proyecto.
+No forman parte de esta fase: login con Google, Redis, correo SMTP, carrito
+persistente, boletas ni productos de tecnología. Esas piezas se eliminaron del
+proyecto.
+
+El detalle del modelo está en [`docs/mer.md`](docs/mer.md) y
+[`docs/mer.dbml`](docs/mer.dbml).
 
 ## Requisitos
 
@@ -45,8 +55,9 @@ cp .env.example .env      # completar DB_PASSWORD, MIGRATOR_PASSWORD, APP_DB_PAS
 .\scripts\dev.ps1         # Windows
 ```
 
-El script levanta MySQL en el puerto **3307** (deja libre el 3306 para otra instalación),
-espera a que esté `healthy` y arranca el backend con el perfil `local`.
+El script levanta MySQL en el puerto **3307** (deja libre el 3306 para otra
+instalación), espera a que esté `healthy` y arranca el backend con el perfil
+`local`.
 
 - API: `http://localhost:8080/api/v1`
 - Swagger: `http://localhost:8080/swagger-ui.html`
@@ -75,23 +86,24 @@ Cualquier ruta sin regla explícita queda denegada.
 
 ## Estructura
 
-```
+```text
 src/main/java/cl/agenciaproyecta/api/
 ├── config/       CORS, OpenAPI, validación de variables, admin inicial, uploads
-├── controller/   Auth, Usuario, Blog, Contacto, Imagen
+├── controller/   Auth, Usuario, Blog, MensajeContacto, Imagen
 ├── dto/          Request/Response y paginación
-├── entity/       Usuario, TipoUsuario, Region, Comuna, Blog, ImagenUrl, Contacto
+├── entity/       Usuario, Rol, Region, Comuna, Blog, BlogImagen, Imagen, MensajeContacto
 ├── exception/    Errores de negocio y manejador global
-├── mapper/       Usuario, Blog, Contacto
+├── mapper/       Usuario, Blog, MensajeContacto
 ├── repository/   Spring Data JPA
 ├── security/     JWT, filtro, reglas de acceso
 ├── service/      Lógica de negocio y almacenamiento de archivos
 ├── util/         Roles y validación de claves
-└── validation/   Validación de RUN chileno
+└── validation/   Validación y normalización del RUN chileno
 ```
 
-Las imágenes se guardan en `UPLOADS_DIR` (por defecto `./uploads`) y se sirven por
-`/uploads/**`. En Docker se monta un volumen del host para que sobrevivan a los despliegues.
+Las imágenes se guardan en `UPLOADS_DIR` (por defecto `./uploads`) y se sirven
+por `/uploads/**`. En Docker se monta un volumen del host para que sobrevivan a
+los despliegues.
 
 ## Base de datos y migraciones
 
@@ -99,11 +111,24 @@ Flyway vive en `src/main/resources/db/migration/`:
 
 | Versión | Contenido |
 | --- | --- |
-| `V1__esquema_inicial.sql` | Regiones, comunas, usuarios, roles, blogs, imágenes y contacto |
-| `V2__datos_iniciales.sql` | Roles, 16 regiones y 346 comunas |
+| `V1__esquema_inicial.sql` | 24 tablas: usuarios, catálogo, ventas, blogs, contacto, catálogos y configuración |
+| `V2__datos_iniciales.sql` | Roles, geografía, 9 categorías, 34 marcas, 57 etiquetas, 133 notas y 104 perfumes borradores |
 
-El administrador inicial **no** se guarda en las migraciones: se crea al arrancar solo si
-`ADMIN_EMAIL` y `ADMIN_PASSWORD` están definidos.
+El modelo aplicado elimina `coleccion`, `coleccion_item`, `producto`, `genero`
+y `linea`. Cada perfume es una unidad vendible con su propio `ml`, SKU, stock y
+precio. Las clasificaciones (hombre, mujer, juvenil, premium, familia,
+descriptores) son etiquetas N:M.
+
+Reglas de catálogo:
+
+- `precio_individual` es opcional; si es `NULL` se usa `categoria.precio_base`.
+- `ml = 0` y `activo = false` identifican un borrador.
+- `slug` y `codigo` son únicos. El seed usa códigos `PERF-001` a `PERF-104`.
+
+El administrador inicial **no** se guarda en las migraciones: se crea al
+arrancar solo si `ADMIN_EMAIL` y `ADMIN_PASSWORD` están definidos. El RUN del
+administrador se configura con `ADMIN_RUN` y `ADMIN_RUN_DV` y se almacena
+normalizado en un solo campo.
 
 ## Tests
 
@@ -111,8 +136,8 @@ El administrador inicial **no** se guarda en las migraciones: se crea al arranca
 ./mvnw test
 ```
 
-Los tests de contexto usan H2 en memoria (`src/test/resources/application.yaml`), así que no
-necesitan MySQL. La suite actual tiene 235 pruebas en verde.
+Los tests de contexto usan H2 en memoria (`src/test/resources/application.yaml`),
+así que no necesitan MySQL. La suite actual tiene 233 pruebas en verde.
 
 ## Docker
 
@@ -120,11 +145,12 @@ necesitan MySQL. La suite actual tiene 235 pruebas en verde.
 docker compose -f docker-compose.prod.yml up -d --build --wait
 ```
 
-La API queda en el puerto `8081` del host y MySQL no se expone fuera de la red de Compose.
+La API queda en el puerto `8081` del host y MySQL no se expone fuera de la red
+de Compose.
 
 ## Siguiente fase
 
-1. Definir el esquema de perfumes (marca, nombre, notas, género, tallas, temporada, precios).
-2. Cargar el seed desde el catálogo aprobado, conservando la grafía exacta.
-3. Exponer la API pública de catálogo y la gestión para administrador/vendedor.
-4. Integrar MercadoPago Checkout Pro y el modo manual de respaldo.
+1. Completar los borradores del catálogo: `ml`, precio, stock y `activo = true`.
+2. Exponer la API pública de catálogo y la gestión para administrador/vendedor.
+3. Implementar el generador de catálogos y la descarga de archivos.
+4. Integrar el flujo de pedidos y pagos, incluyendo MercadoPago Checkout Pro.

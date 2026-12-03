@@ -6,12 +6,13 @@ import cl.agenciaproyecta.api.dto.BlogResponse;
 import cl.agenciaproyecta.api.dto.BlogResumenResponse;
 import cl.agenciaproyecta.api.dto.PageResponse;
 import cl.agenciaproyecta.api.entity.Blog;
-import cl.agenciaproyecta.api.entity.ImagenUrl;
+import cl.agenciaproyecta.api.entity.Imagen;
 import cl.agenciaproyecta.api.entity.Usuario;
 import cl.agenciaproyecta.api.exception.RecursoNoEncontradoException;
 import cl.agenciaproyecta.api.mapper.BlogMapperImpl;
+import cl.agenciaproyecta.api.repository.BlogImagenRepository;
 import cl.agenciaproyecta.api.repository.BlogRepository;
-import cl.agenciaproyecta.api.repository.ImagenUrlRepository;
+import cl.agenciaproyecta.api.repository.ImagenRepository;
 import cl.agenciaproyecta.api.repository.UsuarioRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -44,7 +45,9 @@ class BlogServiceTest {
     @Mock
     private BlogRepository blogRepository;
     @Mock
-    private ImagenUrlRepository imagenUrlRepository;
+    private ImagenRepository imagenRepository;
+    @Mock
+    private BlogImagenRepository blogImagenRepository;
     @Mock
     private UsuarioRepository usuarioRepository;
 
@@ -52,8 +55,8 @@ class BlogServiceTest {
 
     @BeforeEach
     void crearService() {
-        service = new BlogService(blogRepository, imagenUrlRepository, usuarioRepository,
-                new BlogMapperImpl());
+        service = new BlogService(blogRepository, imagenRepository, blogImagenRepository,
+                usuarioRepository, new BlogMapperImpl());
     }
 
     private static Usuario autor() {
@@ -70,13 +73,13 @@ class BlogServiceTest {
     }
 
     private static BlogRequest request(Long idImagenPrincipal) {
-        return new BlogRequest("Mi blog", "Contenido del blog", null, idImagenPrincipal);
+        return new BlogRequest("Mi blog", null, "Resumen", "Contenido del blog", true, idImagenPrincipal);
     }
 
-    private static ImagenUrl imagen(Long id, String url) {
-        ImagenUrl imagen = new ImagenUrl();
+    private static Imagen imagen(Long id, String ruta) {
+        Imagen imagen = new Imagen();
         imagen.setId(id);
-        imagen.setUrl(url);
+        imagen.setRuta(ruta);
         return imagen;
     }
 
@@ -84,9 +87,10 @@ class BlogServiceTest {
         Blog blog = new Blog();
         blog.setId(1L);
         blog.setTitulo("Mi blog");
+        blog.setSlug("mi-blog");
         blog.setContenido("Contenido");
         blog.setVisible(true);
-        blog.setFechaCreacion(LocalDateTime.now());
+        blog.setPublicadoAt(LocalDateTime.now());
         blog.setUsuario(autor());
         return blog;
     }
@@ -103,8 +107,9 @@ class BlogServiceTest {
         BlogResponse respuesta = service.crear(request(null), "ana@correo.cl");
 
         assertEquals(1L, respuesta.id());
+        assertEquals("mi-blog", respuesta.slug());
         assertTrue(respuesta.visible());
-        assertNotNull(respuesta.fechaCreacion());
+        assertNotNull(respuesta.publicadoAt());
         assertEquals(3L, respuesta.autorId());
         assertEquals("Ana", respuesta.autorNombre());
         assertEquals("ana@correo.cl", respuesta.autorCorreo());
@@ -114,9 +119,9 @@ class BlogServiceTest {
 
     @Test
     void creaBlogConPortadaYLaAgregaALaGaleria() {
-        ImagenUrl portada = imagen(7L, "/uploads/blog/a.jpg");
+        Imagen portada = imagen(7L, "/uploads/blog/a.jpg");
         when(usuarioRepository.findByCorreo("ana@correo.cl")).thenReturn(Optional.of(autor()));
-        when(imagenUrlRepository.findById(7L)).thenReturn(Optional.of(portada));
+        when(imagenRepository.findById(7L)).thenReturn(Optional.of(portada));
         when(blogRepository.save(any(Blog.class))).thenAnswer(inv -> {
             Blog guardado = inv.getArgument(0);
             guardado.setId(1L);
@@ -126,7 +131,7 @@ class BlogServiceTest {
         BlogResponse respuesta = service.crear(request(7L), "ana@correo.cl");
 
         assertEquals(7L, respuesta.imagenPrincipal().id());
-        assertEquals("/uploads/blog/a.jpg", respuesta.imagenPrincipal().url());
+        assertEquals("/uploads/blog/a.jpg", respuesta.imagenPrincipal().ruta());
         assertEquals(1, respuesta.imagenes().size());
         assertEquals(7L, respuesta.imagenes().get(0).id());
     }
@@ -142,7 +147,7 @@ class BlogServiceTest {
     @Test
     void crearConImagenInexistenteDevuelve404() {
         when(usuarioRepository.findByCorreo("ana@correo.cl")).thenReturn(Optional.of(autor()));
-        when(imagenUrlRepository.findById(99L)).thenReturn(Optional.empty());
+        when(imagenRepository.findById(99L)).thenReturn(Optional.empty());
 
         assertThrows(RecursoNoEncontradoException.class,
                 () -> service.crear(request(99L), "ana@correo.cl"));
@@ -193,9 +198,9 @@ class BlogServiceTest {
     @Test
     void vendedorPuedeCambiarLaPortada() {
         Blog blog = blogVisible();
-        ImagenUrl portada = imagen(7L, "/uploads/blog/a.jpg");
+        Imagen portada = imagen(7L, "/uploads/blog/a.jpg");
         when(blogRepository.findById(1L)).thenReturn(Optional.of(blog));
-        when(imagenUrlRepository.findById(7L)).thenReturn(Optional.of(portada));
+        when(imagenRepository.findById(7L)).thenReturn(Optional.of(portada));
         when(blogRepository.save(any(Blog.class))).thenAnswer(inv -> inv.getArgument(0));
 
         BlogResponse respuesta = service.asignarImagenPrincipal(1L, 7L,
@@ -214,9 +219,9 @@ class BlogServiceTest {
     @Test
     void cualquierVendedorPuedeCambiarLaPortadaDeBlogsAjenos() {
         Blog blog = blogVisible();
-        ImagenUrl portada = imagen(7L, "/uploads/blog/a.jpg");
+        Imagen portada = imagen(7L, "/uploads/blog/a.jpg");
         when(blogRepository.findById(1L)).thenReturn(Optional.of(blog));
-        when(imagenUrlRepository.findById(7L)).thenReturn(Optional.of(portada));
+        when(imagenRepository.findById(7L)).thenReturn(Optional.of(portada));
         when(blogRepository.save(any(Blog.class))).thenAnswer(inv -> inv.getArgument(0));
 
         BlogResponse respuesta = service.asignarImagenPrincipal(1L, 7L,
@@ -234,6 +239,7 @@ class BlogServiceTest {
 
         assertEquals(1, respuesta.contenido().size());
         assertEquals("Mi blog", respuesta.contenido().get(0).titulo());
+        assertNotNull(respuesta.contenido().get(0).publicadoAt());
     }
 
     @Test
