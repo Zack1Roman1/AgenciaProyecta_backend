@@ -1,5 +1,29 @@
-# Las imágenes subidas viven fuera del contenedor (volumen), nunca dentro de la imagen
-uploads/
+# El contexto de build solo necesita el wrapper de Maven, el pom y src/.
+# Excluir el resto acelera el build y evita filtrar archivos locales.
+
+# Secretos y configuración local
 .env
+.env.*
+!.env.example
+
+# Control de versiones y metadatos del repo
 .git/
+.gitignore
+.github/
+.vscode/
+.idea/
+
+# Artefactos de build y pruebas
 target/
+*.log
+
+# Datos que viven en volúmenes, nunca en la imagen
+uploads/
+
+# Documentación, scripts y despliegue local
+docs/
+scripts/
+docker/
+docker-compose*.yml
+railway.json
+*.md

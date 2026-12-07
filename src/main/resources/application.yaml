@@ -1,3 +1,9 @@
+server:
+  # Railway (y la mayoría de PaaS) inyecta el puerto en PORT.
+  port: ${PORT:8080}
+  # El proxy de Railway termina TLS y reenvía X-Forwarded-*.
+  forward-headers-strategy: framework
+
 spring:
   application:
     name: AgenciaProyecta

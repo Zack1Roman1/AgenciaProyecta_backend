@@ -8,9 +8,10 @@ reglas de negocio.
 
 ```text
 docs/
-├── modelo/       MER canónico y diagrama
-├── planes/       Planes de implementación
-└── reglas/       Reglas de negocio
+├── modelo/                MER canónico y diagrama
+├── planes/                Planes de implementación
+├── reglas/                Reglas de negocio
+└── despliegue-railway.md  Guía de despliegue en Railway
 ```
 
 ## Modelo
@@ -31,6 +32,11 @@ docs/
 
 - [`reglas/reglas-proyecto-perfumeria.md`](reglas/reglas-proyecto-perfumeria.md):
   reglas de negocio y convenciones del proyecto.
+
+## Despliegue
+
+- [`despliegue-railway.md`](despliegue-railway.md): pasos para publicar el
+  backend y MySQL en Railway, variables, volumen de uploads y verificación.
 
 ## Mantenimiento
 

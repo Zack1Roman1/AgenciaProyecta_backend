@@ -108,8 +108,11 @@ src/main/java/cl/agenciaproyecta/api/
 docs/
 ├── modelo/       MER canónico (DBML + Markdown) y diagrama
 ├── planes/       Plan de implementación de la API de catálogo y ventas
-└── reglas/       Reglas de negocio del proyecto
+├── reglas/       Reglas de negocio del proyecto
+└── despliegue-railway.md
 ```
+
+El índice completo está en [`docs/README.md`](docs/README.md).
 
 Las imágenes se guardan en `UPLOADS_DIR` (por defecto `./uploads`) y se sirven
 por `/uploads/**`. En Docker se monta un volumen del host para que sobrevivan a
@@ -158,6 +161,15 @@ docker compose -f docker-compose.prod.yml up -d --build --wait
 
 La API queda en el puerto `8081` del host y MySQL no se expone fuera de la red
 de Compose.
+
+## Despliegue en Railway
+
+El repositorio incluye `railway.json` y un `Dockerfile` listo para Railway. El
+contenedor escucha en `$PORT`, expone el healthcheck `/actuator/health` y monta
+un volumen en `/app/uploads` para conservar las imágenes.
+
+La guía paso a paso (base MySQL, variables, dominio y verificación) está en
+[`docs/despliegue-railway.md`](docs/despliegue-railway.md).
 
 ## Siguiente fase
 

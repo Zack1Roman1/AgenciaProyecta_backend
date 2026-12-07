@@ -5,8 +5,10 @@ spring:
     password: ${DB_PASSWORD}
 
   flyway:
-    user: ${FLYWAY_USER}    # Flyway crea las tablas
-    password: ${FLYWAY_PASSWORD}
+    # En Railway el mismo usuario del plugin administra la base, así que Flyway
+    # reutiliza DB_USER/DB_PASSWORD si no se definen las variables específicas.
+    user: ${FLYWAY_USER:${DB_USER}}
+    password: ${FLYWAY_PASSWORD:${DB_PASSWORD}}
 
   jpa:
     hibernate:
