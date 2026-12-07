@@ -59,9 +59,23 @@ public class SecurityConfig {
                         .requestMatchers("/error").permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
-                        // Públicos: login y registro de clientes
-                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
+                        // Públicos: login (contraseña y Google) y registro de clientes
+                        .requestMatchers(HttpMethod.POST,
+                                "/api/v1/auth/login",
+                                "/api/v1/auth/google",
+                                "/api/v1/auth/google/completar").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/usuarios").permitAll()
+
+                        // Vincular Google exige haber iniciado sesión con contraseña
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/google/vincular").authenticated()
+
+                        // Checkout público (invitados y clientes); asociar el usuario lo decide el servicio
+                        .requestMatchers(HttpMethod.POST, "/api/v1/pedidos").permitAll()
+
+                        // Reenviar la boleta y consultar pedidos: solo personal
+                        .requestMatchers(HttpMethod.POST, "/api/v1/pedidos/*/boleta")
+                        .hasAnyRole(ROL_ADMINISTRADOR, ROL_VENDEDOR)
+                        .requestMatchers("/api/v1/pedidos/**").hasAnyRole(ROL_ADMINISTRADOR, ROL_VENDEDOR)
 
                         // Contacto: cualquier persona puede enviar; solo el administrador lee
                         .requestMatchers(HttpMethod.POST, "/api/v1/contactos").permitAll()

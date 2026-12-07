@@ -56,4 +56,32 @@ class JwtServiceTest {
     void secretoDeMenosDe32BytesNoSePermite() {
         assertThrows(JwtException.class, () -> new JwtService("corto", UNA_HORA));
     }
+
+    @Test
+    void elTokenDeRegistroGoogleNoSirveComoTokenDeAcceso() {
+        String registro = jwt.generarTokenRegistroGoogle(
+                "google-123", "ana@correo.cl", "Ana", "Pérez");
+
+        assertFalse(jwt.esValido(registro));
+    }
+
+    @Test
+    void elTokenDeRegistroGoogleSeLeeConSusDatos() {
+        String registro = jwt.generarTokenRegistroGoogle(
+                "google-123", "ana@correo.cl", "Ana", "Pérez");
+
+        JwtService.RegistroGoogle datos = jwt.leerRegistroGoogle(registro);
+
+        assertEquals("google-123", datos.googleId());
+        assertEquals("ana@correo.cl", datos.correo());
+        assertEquals("Ana", datos.nombre());
+        assertEquals("Pérez", datos.apellidos());
+    }
+
+    @Test
+    void unTokenNormalNoEsValidoComoRegistroGoogle() {
+        String token = jwt.generarToken("ana@correo.cl", "CLIENTE");
+
+        assertThrows(JwtException.class, () -> jwt.leerRegistroGoogle(token));
+    }
 }

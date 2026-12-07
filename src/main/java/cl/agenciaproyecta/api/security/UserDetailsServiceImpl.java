@@ -23,9 +23,13 @@ public class UserDetailsServiceImpl implements UserDetailsService {
         Usuario usuario = usuarioRepository.findByCorreo(correo)
                 .orElseThrow(() -> new UsernameNotFoundException("Usuario no encontrado"));
 
+        // Las cuentas creadas solo con Google no tienen clave. Se usa un valor que nunca
+        // coincide con una clave BCrypt para que el login con contraseña falle siempre.
+        String clave = usuario.getPasswordHash() != null ? usuario.getPasswordHash() : "!";
+
         return User.builder()
                 .username(usuario.getCorreo())
-                .password(usuario.getPasswordHash())
+                .password(clave)
                 .roles(usuario.getRol().getNombre()) // agrega el prefijo ROLE_: ROLE_CLIENTE
                 .disabled(!usuario.getActivo())
                 .build();

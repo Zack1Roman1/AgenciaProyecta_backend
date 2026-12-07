@@ -42,8 +42,13 @@ public class Usuario {
     @Column(name = "telefono", nullable = false, length = 15)
     private String telefono;
 
-    @Column(name = "password_hash", nullable = false)
+    /** NULL cuando la cuenta se creó solo con Google. */
+    @Column(name = "password_hash")
     private String passwordHash;
+
+    /** Identificador estable de Google ("sub"). NULL si la cuenta no está vinculada. */
+    @Column(name = "google_id", unique = true)
+    private String googleId;
 
     @Column(name = "activo", nullable = false)
     private Boolean activo = true;

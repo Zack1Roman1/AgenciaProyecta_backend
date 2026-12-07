@@ -1,0 +1,80 @@
+package cl.agenciaproyecta.api.entity;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+/**
+ * Unidad vendible del catálogo: cada fila es una presentación con su propio
+ * ml, SKU, precio y stock. La marca y la categoría se guardan como FK simples
+ * porque el checkout no necesita cargar sus entidades.
+ */
+@Entity
+@Table(name = "perfume")
+@Getter
+@Setter
+@NoArgsConstructor
+public class Perfume {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id")
+    private Long id;
+
+    @Column(name = "nombre", nullable = false)
+    private String nombre;
+
+    @Column(name = "slug", nullable = false, unique = true)
+    private String slug;
+
+    @Column(name = "marca_id", nullable = false)
+    private Long marcaId;
+
+    @Column(name = "categoria_id", nullable = false)
+    private Long categoriaId;
+
+    @Column(name = "descripcion", columnDefinition = "TEXT")
+    private String descripcion;
+
+    @Column(name = "ml", nullable = false)
+    private Integer ml = 0;
+
+    @Column(name = "codigo", nullable = false, unique = true, length = 60)
+    private String codigo;
+
+    /** NULL mientras el perfume siga siendo un borrador sin precio. */
+    @Column(name = "precio", precision = 12, scale = 2)
+    private BigDecimal precio;
+
+    @Column(name = "moneda", nullable = false, length = 3)
+    private String moneda = "CLP";
+
+    @Column(name = "stock", nullable = false)
+    private Integer stock = 0;
+
+    @Column(name = "stock_critico", nullable = false)
+    private Integer stockCritico = 0;
+
+    @Column(name = "temporada", length = 20)
+    private String temporada;
+
+    @Column(name = "activo", nullable = false)
+    private Boolean activo = true;
+
+    @Version
+    @Column(name = "version", nullable = false)
+    private Long version;
+
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
+}

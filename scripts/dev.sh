@@ -23,7 +23,7 @@ export DB_URL="${DB_URL:-jdbc:mysql://localhost:3307/agenciaproyecta}"
 export DB_USER="${DB_USER:-root}"
 
 # No arrancar con los valores de ejemplo de .env.example.
-for variable in DB_PASSWORD MIGRATOR_PASSWORD APP_DB_PASSWORD JWT_SECRET ADMIN_PASSWORD; do
+for variable in DB_PASSWORD MIGRATOR_PASSWORD APP_DB_PASSWORD JWT_SECRET ADMIN_PASSWORD GOOGLE_CLIENT_ID; do
     valor="${!variable:-}"
     if [ -z "$valor" ] || [[ "$valor" == *CAMBIAR* ]] || [[ "$valor" == *cambia_esta_clave* ]]; then
         echo "ERROR: $variable falta o conserva un valor de ejemplo. Edita .env antes de continuar." >&2
@@ -31,7 +31,15 @@ for variable in DB_PASSWORD MIGRATOR_PASSWORD APP_DB_PASSWORD JWT_SECRET ADMIN_P
     fi
 done
 
-# No arranca el backend hasta que MySQL esté healthy.
-docker compose up -d --wait db
+# El Client ID de Google debe ser el de un cliente OAuth de tipo Web.
+if [[ "$GOOGLE_CLIENT_ID" != *.apps.googleusercontent.com ]]; then
+    echo "ERROR: GOOGLE_CLIENT_ID no parece un Client ID de Google Cloud." >&2
+    exit 1
+fi
+
+# MySQL y Mailpit: la app espera la base lista y el SMTP local en el 1025.
+docker compose up -d --wait db mailpit
+
+echo "Mailpit: http://localhost:8025 (los correos de la boleta quedan ahí)"
 
 exec ./mvnw spring-boot:run "$@"

@@ -1,7 +1,7 @@
 # MER — Agencia Proyecta
 
-**Estado:** aplicado en `V1__esquema_inicial.sql` y poblado parcialmente por
-`V2__datos_iniciales.sql`.
+**Estado:** aplicado en `V1__esquema_inicial.sql`, poblado parcialmente por
+`V2__datos_iniciales.sql` y ampliado por `V3__google_auth.sql`.
 
 **Fuente canónica:** [`mer.dbml`](mer.dbml) (DBML).
 
@@ -172,6 +172,7 @@ erDiagram
     varchar direccion
     varchar telefono
     varchar password_hash
+    varchar google_id UK
     boolean activo
     bigint rol_id FK
     int comuna_id FK
@@ -186,6 +187,13 @@ erDiagram
 - `run` se guarda normalizado en un solo campo `VARCHAR(9)`: cuerpo + dígito
   verificador, sin puntos ni guion (`123456785`, `6000000K`).
 - `password_hash` reemplaza a `contrasenia`; nunca se guarda la clave en claro.
+  Es `NULL` en las cuentas creadas solo con Google: esas cuentas no pueden
+  iniciar sesión con contraseña.
+- `google_id` es el identificador único (`sub`) de la cuenta de Google. Es
+  `NULL` mientras la cuenta no tenga Google vinculado.
+- El login con Google valida el ID token contra las claves públicas de Google
+  (JWKS). Si el correo ya existe con contraseña, la vinculación es explícita
+  (`POST /api/v1/auth/google/vincular`), nunca automática.
 - `rol` reemplaza a `tipo_usuario`. Valores: `ADMINISTRADOR`, `VENDEDOR`,
   `CLIENTE`.
 - `telefono` acepta `+` opcional y entre 8 y 14 dígitos.
@@ -371,6 +379,21 @@ erDiagram
   `entregado`, `cancelado`.
 - Métodos de pago: `tarjeta`, `transferencia`, `efectivo`, `webpay`.
 
+Flujo implementado:
+
+- El checkout público es `POST /api/v1/pedidos`. Acepta invitados y clientes; si
+  hay sesión, el pedido se asocia a `usuario_id`; si no, queda `NULL`.
+- El servicio carga los perfumes, exige que estén activos, con `ml > 0`,
+  `precio` definido y stock suficiente, y congela nombre, código, ml y precio en
+  `pedido_item`.
+- La boleta se envía por correo al `correo_contacto` del pedido, no al correo de
+  la cuenta. Es un comprobante de compra, no una boleta tributaria electrónica.
+- El envío ocurre después del commit mediante un evento. Si el SMTP falla, el
+  pedido se conserva y la boleta puede reenviarse con
+  `POST /api/v1/pedidos/{id}/boleta` (administrador o vendedor).
+- No se descuenta stock al crear el pedido: la regla del proyecto indica
+  descontarlo al aprobar el pago, que todavía no está implementado.
+
 ---
 
 ## 7. Contenido y generador
@@ -476,7 +499,7 @@ las entidades y tablas usen la nomenclatura canónica.
 
 ## 9. Índices y restricciones relevantes
 
-- `usuario (run)`, `usuario (correo)`.
+- `usuario (run)`, `usuario (correo)` y `usuario (google_id)`.
 - `perfume (slug)`, `perfume (codigo)`.
 - `categoria (nombre)` y `categoria (slug)`.
 - `perfume.precio` admite `NULL` solo mientras el perfume es borrador.

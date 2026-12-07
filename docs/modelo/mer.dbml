@@ -118,7 +118,8 @@ Table usuario {
   fecha_nacimiento date [not null]
   direccion varchar(255) [not null]
   telefono varchar(15) [not null]
-  password_hash varchar(255) [not null]
+  password_hash varchar(255) [null, note: 'NULL en cuentas creadas solo con Google']
+  google_id varchar(255) [null, unique, note: 'Identificador sub de Google; NULL si no está vinculado']
   activo boolean [not null, default: true]
   rol_id bigint [not null]
   comuna_id int [not null]
@@ -127,6 +128,7 @@ Table usuario {
   indexes {
     (correo) [unique]
     (run) [unique]
+    (google_id) [unique]
   }
 }
 
@@ -240,7 +242,7 @@ Table pedido {
   descuento decimal(12,2) [not null, default: 0.00]
   total decimal(12,2) [not null, default: 0.00]
   nombre_contacto varchar(255) [not null]
-  correo_contacto varchar(255) [not null]
+  correo_contacto varchar(255) [not null, note: 'Recibe la boleta por correo']
   telefono_contacto varchar(15) [not null]
   direccion_entrega varchar(255) [not null]
   comuna_id int [not null]

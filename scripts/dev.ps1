@@ -35,7 +35,7 @@ if (-not $env:DB_URL) { $env:DB_URL = "jdbc:mysql://localhost:3307/agenciaproyec
 if (-not $env:DB_USER) { $env:DB_USER = "root" }
 
 # No arrancar con los valores de ejemplo de .env.example.
-$requeridas = @("DB_PASSWORD", "MIGRATOR_PASSWORD", "APP_DB_PASSWORD", "JWT_SECRET", "ADMIN_PASSWORD")
+$requeridas = @("DB_PASSWORD", "MIGRATOR_PASSWORD", "APP_DB_PASSWORD", "JWT_SECRET", "ADMIN_PASSWORD", "GOOGLE_CLIENT_ID")
 foreach ($nombre in $requeridas) {
     $valor = [Environment]::GetEnvironmentVariable($nombre, "Process")
     if ([string]::IsNullOrWhiteSpace($valor) -or $valor -match "CAMBIAR|cambia_esta_clave") {
@@ -44,9 +44,17 @@ foreach ($nombre in $requeridas) {
     }
 }
 
-# No arranca el backend hasta que MySQL esté healthy.
-docker compose up -d --wait db
+# El Client ID de Google debe ser el de un cliente OAuth de tipo Web.
+if ($env:GOOGLE_CLIENT_ID -notmatch "\.apps\.googleusercontent\.com$") {
+    Write-Error "GOOGLE_CLIENT_ID no parece un Client ID de Google Cloud."
+    exit 1
+}
+
+# MySQL y Mailpit: la app espera la base lista y el SMTP local en el 1025.
+docker compose up -d --wait db mailpit
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+Write-Host "Mailpit: http://localhost:8025 (los correos de la boleta quedan ahi)"
 
 & .\mvnw.cmd spring-boot:run
 exit $LASTEXITCODE

@@ -11,7 +11,8 @@ docs/
 ├── modelo/                MER canónico y diagrama
 ├── planes/                Planes de implementación
 ├── reglas/                Reglas de negocio
-└── despliegue-railway.md  Guía de despliegue en Railway
+├── despliegue.md          Guía de despliegue local y producción
+└── despliegue-railway.md  Guía específica de Railway
 ```
 
 ## Modelo
@@ -35,8 +36,11 @@ docs/
 
 ## Despliegue
 
-- [`despliegue-railway.md`](despliegue-railway.md): pasos para publicar el
-  backend y MySQL en Railway, variables, volumen de uploads y verificación.
+- [`despliegue.md`](despliegue.md): guía completa para local y producción:
+  variables, Google Cloud, Mailpit, SMTP real, HTTPS, migraciones y
+  verificación del checkout y la boleta.
+- [`despliegue-railway.md`](despliegue-railway.md): detalles para publicar el
+  backend y MySQL en Railway, incluyendo Google y el correo.
 
 ## Mantenimiento
 

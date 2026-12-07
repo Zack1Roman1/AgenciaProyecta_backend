@@ -41,6 +41,12 @@ public class ConfiguracionValidator {
         if (StringUtils.hasText(adminPassword)) {
             ValidadorClaves.validar("ADMIN_PASSWORD", adminPassword);
         }
+
+        String googleClientId = environment.getProperty("google.client-id");
+        if (!StringUtils.hasText(googleClientId)) {
+            throw new IllegalStateException(
+                    "GOOGLE_CLIENT_ID es obligatoria para verificar el login con Google");
+        }
     }
 
     private void validarPlaceholder(String nombreVariable) {

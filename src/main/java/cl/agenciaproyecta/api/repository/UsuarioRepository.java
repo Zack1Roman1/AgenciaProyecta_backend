@@ -12,7 +12,11 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 
     Optional<Usuario> findByRun(String run);
 
+    Optional<Usuario> findByGoogleId(String googleId);
+
     Boolean existsByRun(String run);
+
+    Boolean existsByGoogleId(String googleId);
 
     Boolean existsByRunAndIdNot(String run, Long id);
 

@@ -16,6 +16,7 @@ public interface UsuarioMapper {
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "passwordHash", ignore = true)
+    @Mapping(target = "googleId", ignore = true)
     @Mapping(target = "activo", ignore = true)
     @Mapping(target = "rol", ignore = true)
     @Mapping(target = "comuna", ignore = true)
