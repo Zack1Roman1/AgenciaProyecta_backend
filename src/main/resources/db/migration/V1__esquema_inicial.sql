@@ -7,6 +7,8 @@
 --
 -- No existen coleccion, coleccion_item, genero, linea ni producto.
 -- Hombre, mujer, juvenil, premium, etc. son etiquetas N:M.
+-- La categoría solo agrupa la sección comercial; no define color ni precio.
+-- El precio de venta vive en cada fila de perfume.
 -- -----------------------------------------------------
 
 CREATE TABLE rol (
@@ -69,15 +71,11 @@ CREATE TABLE categoria (
     id BIGINT AUTO_INCREMENT NOT NULL,
     nombre VARCHAR(150) NOT NULL,
     slug VARCHAR(180) NOT NULL,
-    color CHAR(7) NOT NULL,
-    precio_base DECIMAL(12,2) NOT NULL DEFAULT 0.00,
     orden INT NOT NULL DEFAULT 0,
     activo BOOLEAN NOT NULL DEFAULT TRUE,
     CONSTRAINT categoria_PK PRIMARY KEY (id),
     CONSTRAINT uk_categoria_nombre UNIQUE (nombre),
-    CONSTRAINT uk_categoria_slug UNIQUE (slug),
-    CONSTRAINT ck_categoria_color CHECK (color REGEXP '^#[0-9A-Fa-f]{6}$'),
-    CONSTRAINT ck_categoria_precio CHECK (precio_base >= 0)
+    CONSTRAINT uk_categoria_slug UNIQUE (slug)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE etiqueta (
@@ -119,7 +117,8 @@ CREATE TABLE perfume (
     descripcion TEXT NULL,
     ml INT NOT NULL DEFAULT 0,
     codigo VARCHAR(60) NOT NULL,
-    precio_individual DECIMAL(12,2) NULL,
+    -- Precio de venta de esta unidad vendible. NULL = todavía sin precio.
+    precio DECIMAL(12,2) NULL,
     moneda CHAR(3) NOT NULL DEFAULT 'CLP',
     stock INT NOT NULL DEFAULT 0,
     stock_critico INT NOT NULL DEFAULT 0,
@@ -133,7 +132,7 @@ CREATE TABLE perfume (
     CONSTRAINT uk_perfume_codigo UNIQUE (codigo),
     -- ml = 0 identifica un borrador aún no vendible.
     CONSTRAINT ck_perfume_ml CHECK (ml >= 0),
-    CONSTRAINT ck_perfume_precio CHECK (precio_individual IS NULL OR precio_individual >= 0),
+    CONSTRAINT ck_perfume_precio CHECK (precio IS NULL OR precio >= 0),
     CONSTRAINT ck_perfume_stock CHECK (stock >= 0 AND stock_critico >= 0),
     CONSTRAINT ck_perfume_temporada CHECK (
         temporada IS NULL OR temporada IN ('primavera', 'verano', 'otono', 'invierno', 'todo_el_ano')

@@ -37,8 +37,9 @@ No forman parte de esta fase: login con Google, Redis, correo SMTP, carrito
 persistente, boletas ni productos de tecnología. Esas piezas se eliminaron del
 proyecto.
 
-El detalle del modelo está en [`docs/mer.md`](docs/mer.md) y
-[`docs/mer.dbml`](docs/mer.dbml).
+El detalle del modelo está en [`docs/modelo/mer.md`](docs/modelo/mer.md) y
+[`docs/modelo/mer.dbml`](docs/modelo/mer.dbml). El plan de implementación de la
+API vive en [`docs/planes/plan-api-catalogo-ventas.md`](docs/planes/plan-api-catalogo-ventas.md).
 
 ## Requisitos
 
@@ -101,6 +102,15 @@ src/main/java/cl/agenciaproyecta/api/
 └── validation/   Validación y normalización del RUN chileno
 ```
 
+## Documentación
+
+```text
+docs/
+├── modelo/       MER canónico (DBML + Markdown) y diagrama
+├── planes/       Plan de implementación de la API de catálogo y ventas
+└── reglas/       Reglas de negocio del proyecto
+```
+
 Las imágenes se guardan en `UPLOADS_DIR` (por defecto `./uploads`) y se sirven
 por `/uploads/**`. En Docker se monta un volumen del host para que sobrevivan a
 los despliegues.
@@ -121,7 +131,8 @@ descriptores) son etiquetas N:M.
 
 Reglas de catálogo:
 
-- `precio_individual` es opcional; si es `NULL` se usa `categoria.precio_base`.
+- Cada perfume define su propio `precio`; `NULL` mientras siga siendo borrador.
+  La categoría solo clasifica la sección comercial y no define color ni precio.
 - `ml = 0` y `activo = false` identifican un borrador.
 - `slug` y `codigo` son únicos. El seed usa códigos `PERF-001` a `PERF-104`.
 

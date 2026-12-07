@@ -389,8 +389,8 @@ created_at / updated_at
 
 ### 5.5 MER
 
-- Se mantiene como **DBML** en `AgenciaProyecta_api/docs/mer.dbml` y se exporta
-  a Mermaid/PNG.
+- Se mantiene como **DBML** en `AgenciaProyecta_backend/docs/modelo/mer.dbml` y
+  se exporta a Mermaid/PNG.
 - **DEBE** regenerarse cuando cambie una migración.
 - Herramientas: DBeaver, MySQL Workbench o `dbml-renderer`.
 - El MER no se escribe a mano en el PDF: se genera desde el esquema.
@@ -909,15 +909,18 @@ AgenciaProyecta_web/
 └── README.md
 ```
 
-### 12.2 Backend — `AgenciaProyecta_api`
+### 12.2 Backend — `AgenciaProyecta_backend`
 
 ```text
-AgenciaProyecta_api/
+AgenciaProyecta_backend/
 ├── docs/
-│   ├── mer.dbml
-│   ├── mer.svg
-│   ├── api.md
-│   └── integracion.md
+│   ├── modelo/                   # MER canónico y diagrama
+│   │   ├── mer.dbml
+│   │   ├── mer.md
+│   │   ├── mer-diagrama.svg
+│   │   └── mer-diagrama.png
+│   ├── planes/                   # planes de implementación
+│   └── reglas/                   # reglas de negocio
 ├── src/
 │   ├── main/
 │   │   ├── java/cl/agenciaproyecta/api/

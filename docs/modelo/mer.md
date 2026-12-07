@@ -5,6 +5,8 @@
 
 **Fuente canónica:** [`mer.dbml`](mer.dbml) (DBML).
 
+**Diagrama:** [`mer-diagrama.svg`](mer-diagrama.svg) · [`mer-diagrama.png`](mer-diagrama.png).
+
 **Referencias de negocio:** `AgenciaProyecta_web/reglas/01-MODELO-DATOS.md`,
 `00-REGLAS-GENERALES.md` y `02-REGLAS-NEGOCIO.md`.
 
@@ -56,18 +58,21 @@ marca a cambio de un catálogo simple de vender.
 - `deleted_at` es la baja lógica del catálogo; no se borran físicamente los
   perfumes que tengan ventas asociadas.
 
-### 2.2 Precio efectivo
+### 2.2 Precio
 
-La categoría define un color visual y un precio base:
+Cada fila de `perfume` define su propio precio de venta:
 
 ```text
-precio efectivo = perfume.precio_individual
-                  ?? categoria.precio_base
+precio efectivo = perfume.precio
+vendible        = perfume.precio IS NOT NULL AND perfume.precio > 0
 ```
 
-`precio_individual` es opcional. Si está en `NULL`, manda el precio base de la
-categoría. La moneda por defecto es `CLP`. El color de la categoría no altera
-el precio: solo se usa para pintar el catálogo.
+La categoría solo agrupa la sección comercial: no define color, precio base ni
+herencia de precio. Un perfume con `precio = NULL` es un borrador y no se
+publica. La moneda por defecto es `CLP`.
+
+No existe fallback desde la categoría ni desde otra tabla: si el perfume no
+tiene precio, no es vendible hasta que se le asigne uno.
 
 ### 2.3 Etiquetas en lugar de tablas de clasificación
 
@@ -203,8 +208,6 @@ erDiagram
     bigint id PK
     varchar nombre UK
     varchar slug UK
-    char color
-    decimal precio_base
     int orden
     boolean activo
   }
@@ -234,7 +237,7 @@ erDiagram
     text descripcion
     int ml
     varchar codigo UK
-    decimal precio_individual
+    decimal precio
     char moneda
     int stock
     int stock_critico
@@ -273,26 +276,26 @@ erDiagram
 
 ### 5.1 Categorías del seed
 
-Las 9 categorías provienen de las secciones del catálogo web. Todas parten con
-`precio_base = 0.00` y un color hexadecimal propio:
+Las 9 categorías provienen de las secciones del catálogo web. Son solo
+clasificación: no guardan color ni precio.
 
-| Categoría | Slug | Color |
-| --- | --- | --- |
-| Juveniles Mujer | `juveniles-mujer` | `#F48FB1` |
-| Formales Mujer | `formales-mujer` | `#AD1457` |
-| Formales Hombres | `formales-hombres` | `#1565C0` |
-| Juveniles Hombres | `juveniles-hombres` | `#42A5F5` |
-| Línea Premium Mujer | `linea-premium-mujer` | `#6A1B9A` |
-| Formales Amaderados Hombres | `formales-amaderados-hombres` | `#5D4037` |
-| Tops Dulces Otoño 2025 | `tops-dulces-otono-2025` | `#EF6C00` |
-| Tops Cítricos Otoño 2025 | `tops-citricos-otono-2025` | `#F9A825` |
-| Línea Premium Hombre | `linea-premium-hombre` | `#283593` |
+| Categoría | Slug |
+| --- | --- |
+| Juveniles Mujer | `juveniles-mujer` |
+| Formales Mujer | `formales-mujer` |
+| Formales Hombres | `formales-hombres` |
+| Juveniles Hombres | `juveniles-hombres` |
+| Línea Premium Mujer | `linea-premium-mujer` |
+| Formales Amaderados Hombres | `formales-amaderados-hombres` |
+| Tops Dulces Otoño 2025 | `tops-dulces-otono-2025` |
+| Tops Cítricos Otoño 2025 | `tops-citricos-otono-2025` |
+| Línea Premium Hombre | `linea-premium-hombre` |
 
 ### 5.2 Borradores del catálogo
 
 `V2` importa los 104 perfumes de `AgenciaProyecta_web/catalogo/perfumes.json`:
 
-- `ml = 0`, `activo = false`, `stock = 0`, `precio_individual = NULL`.
+- `ml = 0`, `activo = false`, `stock = 0`, `precio = NULL`.
 - `codigo` sigue el formato `PERF-001` … `PERF-104`.
 - `slug` se genera como `<marca>-<nombre>`; si se repite se agrega `-2`, `-3`,
   etc. (por ejemplo, `carolina-herrera-212-sexy`, `carolina-herrera-212-sexy-2`).
@@ -304,8 +307,9 @@ Las 9 categorías provienen de las secciones del catálogo web. Todas parten con
 - 12 fichas no tienen descripción, 13 no tienen notas y otras 13 no tienen
   familia; esos campos quedan en `NULL` o sin relación, respectivamente.
 
-Para publicar un borrador hay que completar, como mínimo, `ml`, `precio_individual`
-(o el `precio_base` de su categoría), `stock` y `activo = true`.
+Para publicar un borrador hay que completar, como mínimo, `ml`, `precio`,
+`stock` y `activo = true`. El precio se define por perfume: no se hereda de la
+categoría.
 
 ---
 
@@ -474,7 +478,8 @@ las entidades y tablas usen la nomenclatura canónica.
 
 - `usuario (run)`, `usuario (correo)`.
 - `perfume (slug)`, `perfume (codigo)`.
-- `categoria (nombre)`, `categoria (slug)` y `CHECK` del color hexadecimal.
+- `categoria (nombre)` y `categoria (slug)`.
+- `perfume.precio` admite `NULL` solo mientras el perfume es borrador.
 - `etiqueta (nombre, tipo)`.
 - `blog (slug)` y `blog_imagen (blog_id, imagen_id)`.
 - `catalogo_bloque_item (bloque_id, perfume_id)`.

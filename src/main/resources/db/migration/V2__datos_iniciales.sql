@@ -3,7 +3,7 @@
 --   * rol        : roles del sistema
 --   * region     : 16 regiones de Chile (id = número de región)
 --   * comuna     : 346 comunas (id = Código Único Territorial, CUT, SUBDERE)
---   * categoría  : secciones del catálogo, con color y precio base
+--   * categoría  : secciones del catálogo (solo clasificación)
 --   * etiqueta   : género, línea, familia y descriptores (N:M con perfume)
 --   * marca, nota, perfume
 --
@@ -405,16 +405,16 @@ INSERT INTO comuna (id, nombre, region_id) VALUES
 -- -----------------------------------------------------
 -- Catálogo: categorías
 -- -----------------------------------------------------
-INSERT INTO categoria (id, nombre, slug, color, precio_base, orden, activo) VALUES
-    (1, 'FORMALES AMADERADOS HOMBRES', 'formales-amaderados-hombres', '#5D4037', 0.00, 1, TRUE),
-    (2, 'FORMALES HOMBRES', 'formales-hombres', '#1565C0', 0.00, 2, TRUE),
-    (3, 'FORMALES MUJER', 'formales-mujer', '#AD1457', 0.00, 3, TRUE),
-    (4, 'JUVENILES HOMBRES', 'juveniles-hombres', '#42A5F5', 0.00, 4, TRUE),
-    (5, 'JUVENILES MUJER', 'juveniles-mujer', '#F48FB1', 0.00, 5, TRUE),
-    (6, 'LÍNEA PREMIUM HOMBRE', 'linea-premium-hombre', '#283593', 0.00, 6, TRUE),
-    (7, 'LÍNEA PREMIUM MUJER', 'linea-premium-mujer', '#6A1B9A', 0.00, 7, TRUE),
-    (8, 'TOPS CÍTRICOS OTOÑO 2025', 'tops-citricos-otono-2025', '#F9A825', 0.00, 8, TRUE),
-    (9, 'TOPS DULCES OTOÑO 2025', 'tops-dulces-otono-2025', '#EF6C00', 0.00, 9, TRUE);
+INSERT INTO categoria (id, nombre, slug, orden, activo) VALUES
+    (1, 'FORMALES AMADERADOS HOMBRES', 'formales-amaderados-hombres', 1, TRUE),
+    (2, 'FORMALES HOMBRES', 'formales-hombres', 2, TRUE),
+    (3, 'FORMALES MUJER', 'formales-mujer', 3, TRUE),
+    (4, 'JUVENILES HOMBRES', 'juveniles-hombres', 4, TRUE),
+    (5, 'JUVENILES MUJER', 'juveniles-mujer', 5, TRUE),
+    (6, 'LÍNEA PREMIUM HOMBRE', 'linea-premium-hombre', 6, TRUE),
+    (7, 'LÍNEA PREMIUM MUJER', 'linea-premium-mujer', 7, TRUE),
+    (8, 'TOPS CÍTRICOS OTOÑO 2025', 'tops-citricos-otono-2025', 8, TRUE),
+    (9, 'TOPS DULCES OTOÑO 2025', 'tops-dulces-otono-2025', 9, TRUE);
 -- -----------------------------------------------------
 -- Catálogo: marcas
 -- -----------------------------------------------------
@@ -654,7 +654,7 @@ INSERT INTO nota (id, nombre, slug) VALUES
 -- -----------------------------------------------------
 -- Catálogo: perfumes (borradores)
 -- -----------------------------------------------------
-INSERT INTO perfume (id, nombre, slug, marca_id, categoria_id, descripcion, ml, codigo, precio_individual, moneda, stock, stock_critico, temporada, activo) VALUES
+INSERT INTO perfume (id, nombre, slug, marca_id, categoria_id, descripcion, ml, codigo, precio, moneda, stock, stock_critico, temporada, activo) VALUES
     (1, '212 BLACK', 'carolina-herrera-212-black', 6, 2, 'Un perfume agresivo, que atraviesa los otros perfumes. Úsalo cuando te quieras hacer notar. Es dulce, marcado por un olor a licor, vainilla y lavanda.', 0, 'PERF-001', NULL, 'CLP', 0, 0, NULL, FALSE),
     (2, '212 SEXY', 'carolina-herrera-212-sexy', 6, 2, 'Es un perfume masculino, algo vintage. Huele principalmente a vainilla y madera dulce, pero también se siente un pequeño toque picante de comino.', 0, 'PERF-002', NULL, 'CLP', 0, 0, NULL, FALSE),
     (3, 'CH', 'carolina-herrera-ch', 6, 2, 'Es un perfume discreto y elegante. Comienza intenso, alicorado, pero luego pasa a ser un aroma de cuero de gamuza, dulce y con toques de nuez.', 0, 'PERF-003', NULL, 'CLP', 0, 0, NULL, FALSE),

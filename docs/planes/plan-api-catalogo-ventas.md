@@ -28,7 +28,7 @@
    **233 tests, 0 fallos**.
 
 3. Revisar los archivos de referencia:
-   - `docs/mer.md` y `docs/mer.dbml`: modelo canónico.
+   - `docs/modelo/mer.md` y `docs/modelo/mer.dbml`: modelo canónico.
    - `src/main/resources/db/migration/V1__esquema_inicial.sql`: esquema actual.
    - `src/main/resources/db/migration/V2__datos_iniciales.sql`: seed de catálogo.
    - `src/main/java/cl/agenciaproyecta/api/security/SecurityConfig.java`: reglas fail-closed.
@@ -113,7 +113,7 @@ dos veces la misma unidad mientras el cliente está en MercadoPago, se implement
 - Si el pago se rechaza, el pedido se cancela o vence, se libera la reserva.
 - Un job libera reservas vencidas (`pedido.expira_at`).
 
-Esto agrega columnas en `V3` y debe reflejarse en `docs/mer.md` y `docs/mer.dbml`.
+Esto agrega columnas en `V3` y debe reflejarse en `docs/modelo/mer.md` y `docs/modelo/mer.dbml`.
 
 ---
 
@@ -153,7 +153,7 @@ Esto agrega columnas en `V3` y debe reflejarse en `docs/mer.md` y `docs/mer.dbml
 | `dto/PageResponse.java` | Paginación en español. |
 | `util/SlugUtil.java` | Generación de slugs. |
 | `util/Roles.java` | Consulta de roles; se puede ampliar. |
-| `docs/mer.md` / `docs/mer.dbml` | Modelo canónico a actualizar con `V3`. |
+| `docs/modelo/mer.md` / `docs/modelo/mer.dbml` | Modelo canónico a actualizar con `V3`. |
 
 ---
 
@@ -251,7 +251,7 @@ CREATE INDEX idx_perfume_stock_activo ON perfume (activo, stock);
 - `pago.metodo` ahora admite `mercadopago`.
 - Si una base existente tiene referencias duplicadas en `pago`, la migración fallará;
   revisar antes de aplicarla. El seed actual no crea pagos.
-- Actualizar `docs/mer.md` y `docs/mer.dbml` con estas columnas y con el ciclo de reserva.
+- Actualizar `docs/modelo/mer.md` y `docs/modelo/mer.dbml` con estas columnas y con el ciclo de reserva.
 
 ### Configuración nueva en `application.yaml`
 
@@ -384,7 +384,7 @@ Crear en `entity/`:
 | Entidad | Tabla | Campos principales |
 |---|---|---|
 | `Marca` | `marca` | `id`, `nombre`, `slug`, `activo` |
-| `Categoria` | `categoria` | `id`, `nombre`, `slug`, `color`, `precioBase`, `orden`, `activo` |
+| `Categoria` | `categoria` | `id`, `nombre`, `slug`, `orden`, `activo` |
 | `Etiqueta` | `etiqueta` | `id`, `nombre`, `tipo` (`TipoEtiqueta`), `orden`, `activo` |
 | `Nota` | `nota` | `id`, `nombre`, `slug` |
 | `Perfume` | `perfume` | ver abajo |
@@ -423,8 +423,8 @@ public class Perfume {
     private Integer ml = 0;
     @Column(nullable = false, unique = true, length = 60)
     private String codigo;
-    @Column(name = "precio_individual", precision = 12, scale = 2)
-    private BigDecimal precioIndividual;
+    @Column(name = "precio", precision = 12, scale = 2)
+    private BigDecimal precio;
     @Column(nullable = false, length = 3)
     private String moneda = "CLP";
     @Column(nullable = false)
@@ -621,14 +621,12 @@ public record MarcaResponse(Long id, String nombre, String slug, Boolean activo)
 public record CategoriaRequest(
         @NotBlank @Size(max = 150) String nombre,
         @Size(max = 180) String slug,
-        @NotBlank @Pattern(regexp = "^#[0-9A-Fa-f]{6}$") String color,
-        @NotNull @DecimalMin("0.00") BigDecimal precioBase,
         Integer orden,
         Boolean activo) {}
 
 public record CategoriaResponse(
-        Long id, String nombre, String slug, String color,
-        BigDecimal precioBase, Integer orden, Boolean activo) {}
+        Long id, String nombre, String slug,
+        Integer orden, Boolean activo) {}
 
 public record EtiquetaRequest(
         @NotBlank @Size(max = 100) String nombre,
@@ -685,7 +683,7 @@ public record PerfumeRequest(
         @NotNull @Min(0) Integer ml,
         @NotBlank @Size(min = 3, max = 60)
         @Pattern(regexp = "^[A-Za-z0-9_-]+$") String codigo,
-        @DecimalMin("0.00") BigDecimal precioIndividual,
+        @DecimalMin("0.00") BigDecimal precio,
         @Size(min = 3, max = 3) String moneda,
         @NotNull @Min(0) Integer stock,
         @Min(0) Integer stockCritico,
@@ -700,7 +698,7 @@ Respuestas:
 
 ```java
 public record MarcaResumenResponse(Long id, String nombre, String slug) {}
-public record CategoriaResumenResponse(Long id, String nombre, String slug, String color) {}
+public record CategoriaResumenResponse(Long id, String nombre, String slug) {}
 
 public record PerfumeResumenResponse(
         Long id, String nombre, String slug,
@@ -713,7 +711,7 @@ public record PerfumePublicoResponse(
         Long id, String nombre, String slug,
         MarcaResumenResponse marca, CategoriaResumenResponse categoria,
         String descripcion, Integer ml, String codigo,
-        BigDecimal precio, BigDecimal precioIndividual, String moneda,
+        BigDecimal precio, String moneda,
         Integer stockDisponible, Temporada temporada,
         List<EtiquetaResponse> etiquetas,
         List<NotaResponse> notas,
@@ -724,7 +722,7 @@ public record PerfumeGestionResumenResponse(
         Long id, String nombre, String slug,
         String marca, String categoria,
         Integer ml, String codigo,
-        BigDecimal precio, BigDecimal precioIndividual, String moneda,
+        BigDecimal precio, String moneda,
         Integer stock, Integer stockReservado, Integer stockCritico,
         Temporada temporada, Boolean activo,
         ImagenResumen imagenPrincipal) {}
@@ -733,7 +731,7 @@ public record PerfumeGestionResponse(
         Long id, String nombre, String slug,
         MarcaResumenResponse marca, CategoriaResumenResponse categoria,
         String descripcion, Integer ml, String codigo,
-        BigDecimal precio, BigDecimal precioIndividual, String moneda,
+        BigDecimal precio, String moneda,
         Integer stock, Integer stockReservado, Integer stockCritico,
         Temporada temporada, Boolean activo, Long version,
         LocalDateTime deletedAt,
@@ -745,7 +743,7 @@ public record PerfumeGestionResponse(
 
 ### 8.3 Reglas de precio y publicación
 
-- `precio efectivo = precioIndividual != null ? precioIndividual : categoria.precioBase`.
+- `precio efectivo = perfume.precio`. No hay herencia ni fallback desde la categoría.
 - `stockDisponible = stock - stockReservado`.
 - Un perfume es **público** si:
   - `activo = true`
@@ -884,7 +882,7 @@ public record PerfumeFiltro(
 Reglas del listado público:
 
 - Forzar `activo = true`, `deletedAt is null`, `ml > 0` y precio efectivo `> 0`.
-  El precio efectivo es `coalesce(precioIndividual, categoria.precioBase)`.
+  El precio efectivo es `perfume.precio`.
 - `q`: buscar en `nombre`, `marca.nombre` y `descripcion` (case-insensitive).
 - `marcaId`, `categoriaId`: igualdad.
 - `etiquetaIds`: el perfume debe tener **todas** las etiquetas indicadas (AND).
@@ -918,9 +916,7 @@ public static Specification<Perfume> conStock(Boolean conStock) { ... }
 Para el precio efectivo usar:
 
 ```java
-Expression<BigDecimal> efectivo = cb.coalesce(
-        root.get("precioIndividual"),
-        root.get("categoria").get("precioBase"));
+Expression<BigDecimal> efectivo = root.get("precio");
 ```
 
 Hacer `left join` de marca/categoría solo cuando sea necesario para evitar duplicados.
@@ -1045,20 +1041,16 @@ Notas:
 - Orden público por defecto: `nombre,asc`.
 - Orden de gestión por defecto: `id,desc`.
 - Orden permitido en gestión: propiedades simples de `Perfume`
-  (`id`, `nombre`, `precioIndividual`, `stock`, `createdAt` no existe en `Perfume`, etc.).
-  Si la propiedad no existe, `GlobalExceptionHandler` responde `400`.
+  (`id`, `nombre`, `precio`, `stock`, etc.). Si la propiedad no existe,
+  `GlobalExceptionHandler` responde `400`.
 - Orden público permitido:
   - `nombre,asc|desc`
-  - `precioIndividual,asc|desc`
+  - `precio,asc|desc`
   - `stock,asc|desc`
   - `id,asc|desc`
-- El frontend puede enviar `sort=precio,asc`. El backend debe mapear `precio` a
-  `precioIndividual` antes de construir el `Pageable` (o documentar explícitamente
-  `precioIndividual` en `API.md`). No dejar que `sort=precio` caiga en un `500`.
-  Si se implementa el alias, ordenar por `precioIndividual` no equivale exactamente al
-  precio efectivo cuando hay fallback a `categoria.precioBase`; documentar esa limitación.
-- No permitir ordenar por `etiquetas`, `notas`, `imagenes` ni `categoria.precioBase`
-  desde `sort`.
+- El frontend puede enviar `sort=precio,asc`; el backend lo mapea directamente a
+  `perfume.precio`. No dejar que `sort=precio` caiga en un `500`.
+- No permitir ordenar por `etiquetas`, `notas` ni `imagenes` desde `sort`.
 
 ---
 
@@ -2359,7 +2351,7 @@ public static String correo(Authentication auth) {
 - `PerfumeServiceTest`
   - Listado público excluye borradores/inactivos/eliminados.
   - Listado público aplica `q`, marca, categoría, etiqueta, nota, temporada, precio y stock.
-  - Precio efectivo usa `precioIndividual` y cae a `categoria.precioBase`.
+  - Precio efectivo usa `perfume.precio`; sin precio el perfume no es público.
   - `stockDisponible = stock - stockReservado`.
   - Crear perfume con etiquetas/notas/imagen principal.
   - Crear con código duplicado → `409`.
@@ -2374,7 +2366,7 @@ public static String correo(Authentication auth) {
   - `GET /perfumes/{slug}/imagen` `204` sin portada.
   - `POST/PUT/DELETE /gestion/perfumes` solo admin.
   - Vendedor puede `GET /gestion/perfumes` pero recibe `403` al escribir.
-  - Validaciones `400` (nombre, ml, código, color, etc.).
+  - Validaciones `400` (nombre, ml, código, etc.).
 - `MarcaServiceTest`, `CategoriaServiceTest`, `EtiquetaServiceTest`, `NotaServiceTest`
   - CRUD y unicidad.
   - Borrado bloqueado si hay perfumes asociados.
@@ -2513,7 +2505,7 @@ Actualizar:
 - Siguiente fase: generación de archivos de catálogo, reembolsos, rate limiting y
   endurecimiento de seguridad.
 
-### 18.2 `docs/mer.md` y `docs/mer.dbml`
+### 18.2 `docs/modelo/mer.md` y `docs/modelo/mer.dbml`
 
 Agregar:
 
@@ -2736,8 +2728,8 @@ src/main/java/cl/agenciaproyecta/api/repository/ComunaRepository.java
 src/main/java/cl/agenciaproyecta/api/repository/UsuarioRepository.java
 src/main/java/cl/agenciaproyecta/api/AgenciaProyectaApplication.java (o config de scheduling)
 README.md
-docs/mer.md
-docs/mer.dbml
+docs/modelo/mer.md
+docs/modelo/mer.dbml
 .env.example
 ../AgenciaProyecta_web/documentacion/API.md
 src/test/java/cl/agenciaproyecta/api/service/ImagenServiceTest.java
@@ -2907,7 +2899,7 @@ Authorization: Bearer <token>
   "descripcion": "Perfume floral dulce.",
   "ml": 100,
   "codigo": "PERF-105",
-  "precioIndividual": 39990.00,
+  "precio": 39990.00,
   "moneda": "CLP",
   "stock": 10,
   "stockCritico": 2,
@@ -2979,7 +2971,7 @@ Authorization: Bearer <token>
 - [ ] Firma de webhook inválida devuelve `401`.
 - [ ] Dashboard devuelve las cinco métricas.
 - [ ] Swagger muestra todas las rutas y los públicos sin candado.
-- [ ] `docs/mer.md`, `docs/mer.dbml`, README y API.md actualizados.
+- [ ] `docs/modelo/mer.md`, `docs/modelo/mer.dbml`, README y API.md actualizados.
 - [ ] No se agregaron endpoints de `catalogo_archivo`.
 
 ---
@@ -3000,7 +2992,7 @@ Authorization: Bearer <token>
 | `PageResponse` en español vs. frontend | Actualizar `API.md`; no cambiar el contrato actual del backend. |
 | Vendedor con acceso a imágenes de blog | Se mantiene; solo se bloquea la edición de imágenes con dueño `PERFUME`. |
 | `catalogo_archivo` sin endpoints | Documentarlo; no crear entidad ni controlador en esta fase. |
-| Precio 0 en categorías seed | El seed tiene `precio_base = 0`; activar un perfume sin precio individual debe fallar con `409`. |
+| Precio ausente en borradores | El seed deja `perfume.precio = NULL`; activar un perfume sin precio debe fallar con `409`. |
 
 ### Preguntas que no se deben reabrir sin el usuario
 

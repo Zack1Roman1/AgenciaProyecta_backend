@@ -10,8 +10,8 @@
 //   stock y precio.
 // - Hombre, mujer, juvenil, premium, familia y descriptores son etiquetas
 //   N:M, no columnas ni tablas de clasificación.
-// - La categoría define color y precio base; el perfume puede sobrescribir
-//   el precio con precio_individual.
+// - La categoría solo agrupa la sección comercial; no define color ni precio.
+// - Cada perfume define su propio precio de venta en perfume.precio.
 // - ml = 0 identifica un borrador todavía no vendible.
 // - Los timestamps se conservan solo donde aportan auditoría real.
 // ============================================================
@@ -145,10 +145,10 @@ Table categoria {
   id bigint [pk, increment]
   nombre varchar(150) [not null, unique]
   slug varchar(180) [not null, unique]
-  color char(7) [not null, note: 'Hexadecimal #RRGGBB; es visual y no altera el precio']
-  precio_base decimal(12,2) [not null, default: 0.00]
   orden int [not null, default: 0]
   activo boolean [not null, default: true]
+
+  Note: 'Sección comercial del catálogo. No define color ni precio.'
 }
 
 Table etiqueta {
@@ -184,7 +184,7 @@ Table perfume {
   descripcion text [null]
   ml int [not null, default: 0, note: '0 = borrador aún no vendible']
   codigo varchar(60) [not null, unique, note: 'SKU de la unidad vendible']
-  precio_individual decimal(12,2) [null, note: 'Si es NULL se usa categoria.precio_base']
+  precio decimal(12,2) [null, note: 'Precio de venta de esta unidad; NULL mientras es borrador']
   moneda char(3) [not null, default: 'CLP']
   stock int [not null, default: 0]
   stock_critico int [not null, default: 0]
