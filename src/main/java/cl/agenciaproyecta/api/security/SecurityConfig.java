@@ -77,6 +77,19 @@ public class SecurityConfig {
                         .hasAnyRole(ROL_ADMINISTRADOR, ROL_VENDEDOR)
                         .requestMatchers("/api/v1/pedidos/**").hasAnyRole(ROL_ADMINISTRADOR, ROL_VENDEDOR)
 
+                        // Pagos: preferencia, simulador y webhook son públicos (el webhook valida firma;
+                        // el simulador responde 404 fuera del modo simulado)
+                        .requestMatchers(HttpMethod.POST,
+                                "/api/v1/pagos/mercadopago/preferencia",
+                                "/api/v1/pagos/webhook",
+                                "/api/v1/pagos/simulado/*",
+                                "/api/v1/pagos/simulado/*/resolver").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/pagos/simulado/*").permitAll()
+                        // Consultar pagos: el servicio verifica que el pedido sea del usuario (o personal)
+                        .requestMatchers(HttpMethod.GET, "/api/v1/pagos/pedido/*").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/pagos/mios").hasRole(ROL_CLIENTE)
+                        .requestMatchers(HttpMethod.POST, "/api/v1/pagos/*/reembolso").hasRole(ROL_ADMINISTRADOR)
+
                         // Contacto: cualquier persona puede enviar; solo el administrador lee
                         .requestMatchers(HttpMethod.POST, "/api/v1/contactos").permitAll()
                         .requestMatchers("/api/v1/contactos/**").hasRole(ROL_ADMINISTRADOR)

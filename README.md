@@ -103,6 +103,14 @@ en el campo `credential`; el backend valida la firma con las claves públicas de
 Google (JWKS) y no usa Client Secret. El checkout envía la boleta al
 `correoContacto` del pedido, que puede ser distinto al correo de la cuenta.
 
+## Pago con Mercado Pago
+
+Checkout Pro con modo simulado para demos: `POST /api/v1/pagos/mercadopago/preferencia`
+crea el pago de un pedido, el webhook firmado (`POST /api/v1/pagos/webhook`) o el
+simulador (`POST /api/v1/pagos/simulado/{token}/resolver`) lo aprueban, y al aprobar
+se descuenta el stock y se envía la boleta, una sola vez. Modos: `simulado`
+(por defecto), `sandbox`, `produccion`. Detalle en [`docs/mercadopago.md`](docs/mercadopago.md).
+
 ## Estructura
 
 ```text

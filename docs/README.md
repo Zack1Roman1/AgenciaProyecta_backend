@@ -15,6 +15,8 @@ docs/
 └── despliegue-railway.md  Guía específica de Railway
 ```
 
+- [`mercadopago.md`](mercadopago.md): pago con Mercado Pago, webhook, simulador, stock y producción.
+
 ## Modelo
 
 - [`modelo/mer.md`](modelo/mer.md): explicación del modelo, reglas de precio,

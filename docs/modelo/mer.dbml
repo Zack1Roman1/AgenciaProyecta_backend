@@ -65,6 +65,7 @@ Enum metodo_pago {
   transferencia
   efectivo
   webpay
+  mercadopago
 }
 
 Enum estado_pago {
@@ -278,10 +279,17 @@ Table pago {
   estado varchar(20) [not null, default: 'pendiente']
   monto decimal(12,2) [not null]
   referencia varchar(255) [null]
+  referencia_externa varchar(255) [null, unique, note: 'payment id de Mercado Pago o token SIM-...']
+  preferencia_id varchar(255) [null]
+  estado_externo varchar(50) [null]
+  payload_resumen varchar(500) [null]
+  stock_descontado boolean [not null, default: false]
+  actualizado_at datetime(6) [null]
   created_at datetime(6) [not null, default: `CURRENT_TIMESTAMP(6)`]
 
   indexes {
     (pedido_id)
+    (estado)
   }
 }
 

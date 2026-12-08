@@ -60,6 +60,18 @@ jwt:
 cors:
   allowed-origins: ${CORS_ORIGINS:http://localhost:5173}
 
+mercadopago:
+  # simulado (demo local, sin credenciales) | sandbox (credenciales TEST-...) | produccion (APP_USR-...)
+  modo: ${MERCADOPAGO_MODO:simulado}
+  access-token: ${MERCADOPAGO_ACCESS_TOKEN:}
+  public-key: ${MERCADOPAGO_PUBLIC_KEY:}
+  webhook-secret: ${MERCADOPAGO_WEBHOOK_SECRET:}
+  notification-url: ${MERCADOPAGO_NOTIFICATION_URL:}
+  back-url-exito: ${MERCADOPAGO_BACK_URL_EXITO:http://localhost:5173/compra/exito}
+  back-url-falla: ${MERCADOPAGO_BACK_URL_FALLA:http://localhost:5173/compra/falla}
+  back-url-pendiente: ${MERCADOPAGO_BACK_URL_PENDIENTE:http://localhost:5173/compra/pendiente}
+  timeout-ms: 10000
+
 management:
   endpoints:
     web:

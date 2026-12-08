@@ -178,6 +178,30 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.BAD_GATEWAY, ex.getMessage(), req, null);
     }
 
+    @ExceptionHandler(PagoInvalidoException.class)
+    public ResponseEntity<ErrorResponse> pagoInvalido(PagoInvalidoException ex, HttpServletRequest req) {
+        return build(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage(), req, null);
+    }
+
+    @ExceptionHandler(FirmaWebhookInvalidaException.class)
+    public ResponseEntity<ErrorResponse> firmaInvalida(FirmaWebhookInvalidaException ex, HttpServletRequest req) {
+        log.warn("Webhook rechazado: {}", ex.getMessage());
+        return build(HttpStatus.UNAUTHORIZED, "Firma del webhook inválida", req, null);
+    }
+
+    @ExceptionHandler(PasarelaPagoException.class)
+    public ResponseEntity<ErrorResponse> pasarela(PasarelaPagoException ex, HttpServletRequest req) {
+        log.error("Falla de la pasarela de pago: {}", ex.getMessage(), ex);
+        return build(HttpStatus.BAD_GATEWAY, "La pasarela de pago no está disponible", req, null);
+    }
+
+    @ExceptionHandler(org.springframework.web.server.ResponseStatusException.class)
+    public ResponseEntity<ErrorResponse> estadoHttp(org.springframework.web.server.ResponseStatusException ex,
+                                                    HttpServletRequest req) {
+        HttpStatus estado = HttpStatus.resolve(ex.getStatusCode().value());
+        return build(estado != null ? estado : HttpStatus.INTERNAL_SERVER_ERROR, ex.getReason(), req, null);
+    }
+
     @ExceptionHandler(AuthenticationException.class)
     public ResponseEntity<ErrorResponse> noAutenticado(AuthenticationException ex, HttpServletRequest req) {
         return build(HttpStatus.UNAUTHORIZED, "Se requiere un token válido en la cabecera Authorization: Bearer ...", req, null);

@@ -126,6 +126,13 @@ public class PedidoService {
                 "Boleta enviada a " + pedido.getCorreoContacto());
     }
 
+    /** Arma la boleta de un pedido ya cargado (la usa el flujo de pago al aprobar). */
+    @Transactional(readOnly = true)
+    public BoletaPedido armarBoleta(Pedido pedido) {
+        Comuna comuna = comunaRepository.findById(pedido.getComunaId()).orElse(null);
+        return construirBoleta(pedido, comuna);
+    }
+
     private static Map<Long, Integer> agruparCantidades(List<PedidoItemRequest> items) {
         Map<Long, Integer> cantidades = new LinkedHashMap<>();
         for (PedidoItemRequest item : items) {

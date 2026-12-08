@@ -358,6 +358,12 @@ erDiagram
     varchar estado
     decimal monto
     varchar referencia
+    varchar referencia_externa
+    varchar preferencia_id
+    varchar estado_externo
+    varchar payload_resumen
+    boolean stock_descontado
+    datetime actualizado_at
     datetime created_at
   }
 
@@ -377,7 +383,10 @@ erDiagram
   intento anterior.
 - Estados de pedido: `pendiente`, `pagado`, `preparando`, `enviado`,
   `entregado`, `cancelado`.
-- Métodos de pago: `tarjeta`, `transferencia`, `efectivo`, `webpay`.
+- Métodos de pago: `tarjeta`, `transferencia`, `efectivo`, `webpay`, `mercadopago` (V4).
+- `pago.referencia_externa` es única: un payment id de Mercado Pago (o un token
+  `SIM-...` del simulador) no puede pertenecer a dos pagos. `stock_descontado`
+  garantiza que el stock se descuente una sola vez por pago.
 
 Flujo implementado:
 
@@ -391,8 +400,8 @@ Flujo implementado:
 - El envío ocurre después del commit mediante un evento. Si el SMTP falla, el
   pedido se conserva y la boleta puede reenviarse con
   `POST /api/v1/pedidos/{id}/boleta` (administrador o vendedor).
-- No se descuenta stock al crear el pedido: la regla del proyecto indica
-  descontarlo al aprobar el pago, que todavía no está implementado.
+- No se descuenta stock al crear el pedido: se descuenta al aprobar el pago
+  (Mercado Pago o simulador). Ver [`../mercadopago.md`](../mercadopago.md).
 
 ---
 

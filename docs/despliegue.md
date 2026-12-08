@@ -594,3 +594,14 @@ Producción:
 - [ ] Administrador inicial creado y login verificado.
 - [ ] Checkout y boleta verificados con un correo real.
 - [ ] Respaldo de la base y de `UPLOADS_HOST_DIR` programado.
+
+---
+
+## Mercado Pago (variables, túnel y webhook)
+
+Variables en `.env`: `MERCADOPAGO_MODO` (`simulado` por defecto), `MERCADOPAGO_ACCESS_TOKEN`,
+`MERCADOPAGO_WEBHOOK_SECRET`, `MERCADOPAGO_NOTIFICATION_URL` y las `MERCADOPAGO_BACK_URL_*`.
+Para probar el webhook en local hace falta un túnel HTTPS hacia el puerto 8080 y registrar
+`https://<túnel>/api/v1/pagos/webhook` en el panel de Mercado Pago. En `produccion` la app no
+arranca sin access token, sin secreto de webhook o con una URL de notificación que no sea HTTPS.
+Guía completa: [`mercadopago.md`](mercadopago.md).
