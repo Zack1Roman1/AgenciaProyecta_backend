@@ -5,7 +5,8 @@ Guía para publicar el backend y una base MySQL administrada en
 repositorio y las migraciones de Flyway se aplican solas al arrancar.
 
 Para el detalle general de variables y del flujo local/producción, consulta
-[`despliegue.md`](despliegue.md).
+[`despliegue.md`](despliegue.md). Para la integración de pagos, revisa
+[`mercadopago.md`](mercadopago.md).
 
 ## Arquitectura
 
@@ -26,6 +27,7 @@ Railway project
 - `railway.json` fija el builder Dockerfile, el healthcheck y la política de
   reinicio.
 - El healthcheck no depende del correo (`management.health.mail.enabled: false`).
+- Flyway aplica automáticamente `V1` a `V5` (esquema, datos, auth Google, Mercado Pago, imágenes de producto).
 
 ## 1. Subir el repositorio
 
@@ -80,6 +82,19 @@ En **backend → Variables**, agrega las siguientes. Las referencias
 | `ADMIN_TELEFONO` | Teléfono con formato `+569...` |
 | `ADMIN_COMUNA` | Código de comuna (por ejemplo `13101`) |
 
+Variables de Mercado Pago (opcionales para demo; necesarias para cobro real):
+
+| Variable | Valor |
+| --- | --- |
+| `MERCADOPAGO_MODO` | `simulado` (default, sin credenciales), `sandbox` (TEST) o `produccion` (APP_USR) |
+| `MERCADOPAGO_ACCESS_TOKEN` | Token privado de Mercado Pago (solo backend; requerido en sandbox/produccion) |
+| `MERCADOPAGO_PUBLIC_KEY` | Public key (referencia) |
+| `MERCADOPAGO_WEBHOOK_SECRET` | Secreto de firma del webhook (requerido en sandbox/produccion) |
+| `MERCADOPAGO_NOTIFICATION_URL` | URL pública HTTPS del webhook, ej. `https://TU-DOMINIO.up.railway.app/api/v1/pagos/webhook` |
+| `MERCADOPAGO_BACK_URL_EXITO` | URL frontend de retorno éxito |
+| `MERCADOPAGO_BACK_URL_FALLA` | URL frontend de retorno falla |
+| `MERCADOPAGO_BACK_URL_PENDIENTE` | URL frontend de retorno pendiente |
+
 Notas:
 
 - **No definas `PORT`**: lo inyecta Railway. La app usa `${PORT:8080}`.
@@ -97,6 +112,10 @@ Notas:
 - `GOOGLE_CLIENT_ID` es obligatoria: sin ella la app no arranca.
 - En producción no uses Mailpit. Configura un SMTP real; si el envío falla, el
   pedido se crea igual y la boleta puede reenviarse.
+- Mercado Pago: en `simulado` funciona sin credenciales (flujo local/demo). En
+  `sandbox`/`produccion` debes definir access token, webhook secret y
+  `MERCADOPAGO_NOTIFICATION_URL` HTTPS pública; además registra esa URL en el
+  panel de Mercado Pago. El webhook valida firma `x-signature`.
 
 ## 4. Configurar Google Cloud
 
@@ -138,7 +157,7 @@ curl -fsS https://TU-DOMINIO.up.railway.app/actuator/health
 ```
 
 En los logs del primer arranque deberías ver las migraciones de Flyway
-(`V1`, `V2`, `V3`) y, si configuraste `ADMIN_*`, la creación del administrador.
+(`V1` a `V5`) y, si configuraste `ADMIN_*`, la creación del administrador.
 
 ## 7. Verificación rápida
 
@@ -150,6 +169,11 @@ curl -fsS https://TU-DOMINIO.up.railway.app/actuator/health
 curl -sS -X POST https://TU-DOMINIO.up.railway.app/api/v1/auth/login \
   -H 'Content-Type: application/json' \
   -d '{"correo":"admin@agenciaproyecta.cl","clave":"TU_CLAVE"}'
+
+# Cotizar/validar carrito (público, no crea pedido)
+curl -sS -X POST https://TU-DOMINIO.up.railway.app/api/v1/pedidos/cotizar \
+  -H 'Content-Type: application/json' \
+  -d '{"items":[{"perfumeId":1,"cantidad":1}]}'
 
 # Checkout (el perfume debe estar publicado)
 curl -sS -X POST https://TU-DOMINIO.up.railway.app/api/v1/pedidos \
@@ -163,6 +187,11 @@ curl -sS -X POST https://TU-DOMINIO.up.railway.app/api/v1/pedidos \
     "idComuna": 13101
   }'
 
+# Crear pago (Mercado Pago / simulador según MERCADOPAGO_MODO)
+curl -sS -X POST https://TU-DOMINIO.up.railway.app/api/v1/pagos/mercadopago/preferencia \
+  -H 'Content-Type: application/json' \
+  -d '{"pedidoId":1}'
+
 # Reenviar la boleta (requiere token de administrador o vendedor)
 curl -sS -X POST https://TU-DOMINIO.up.railway.app/api/v1/pedidos/1/boleta \
   -H "Authorization: Bearer TU_TOKEN"
@@ -170,7 +199,8 @@ curl -sS -X POST https://TU-DOMINIO.up.railway.app/api/v1/pedidos/1/boleta \
 
 Comprueba que el correo llegue a `correoContacto` y que el login con Google
 responda `200` o `202`. Swagger está desactivado en `prod`, así que la API no
-publica su documentación en Railway.
+publica su documentación en Railway. En modo `simulado`, la preferencia devuelve
+`url` para aprobar/rechazar el pago manualmente.
 
 ## 8. Actualizaciones
 
