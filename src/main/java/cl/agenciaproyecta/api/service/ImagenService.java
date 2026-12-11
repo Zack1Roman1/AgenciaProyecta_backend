@@ -8,11 +8,15 @@ import cl.agenciaproyecta.api.dto.TipoDueno;
 import cl.agenciaproyecta.api.entity.Blog;
 import cl.agenciaproyecta.api.entity.BlogImagen;
 import cl.agenciaproyecta.api.entity.Imagen;
+import cl.agenciaproyecta.api.entity.Perfume;
+import cl.agenciaproyecta.api.entity.PerfumeImagen;
 import cl.agenciaproyecta.api.exception.RecursoNoEncontradoException;
 import cl.agenciaproyecta.api.exception.ReglaNegocioException;
 import cl.agenciaproyecta.api.repository.BlogImagenRepository;
 import cl.agenciaproyecta.api.repository.BlogRepository;
 import cl.agenciaproyecta.api.repository.ImagenRepository;
+import cl.agenciaproyecta.api.repository.PerfumeImagenRepository;
+import cl.agenciaproyecta.api.repository.PerfumeRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -34,10 +38,13 @@ import java.util.List;
 public class ImagenService {
 
     private static final String SUBCARPETA_BLOG = "blog";
+    private static final String SUBCARPETA_PERFUME = "perfume";
 
     private final ImagenRepository imagenRepository;
     private final BlogRepository blogRepository;
     private final BlogImagenRepository blogImagenRepository;
+    private final PerfumeRepository perfumeRepository;
+    private final PerfumeImagenRepository perfumeImagenRepository;
     private final AlmacenamientoService almacenamiento;
 
     @Transactional(readOnly = true)
@@ -164,7 +171,7 @@ public class ImagenService {
     public void eliminar(Long id) {
         Imagen imagen = buscarImagen(id);
 
-        if (blogImagenRepository.existsByImagenId(id)) {
+        if (blogImagenRepository.existsByImagenId(id) || perfumeImagenRepository.existsByImagenId(id)) {
             throw new ReglaNegocioException("La imagen está en uso; desacóplala antes de borrarla");
         }
 
@@ -182,6 +189,8 @@ public class ImagenService {
 
         List<BlogImagen> relaciones = blogImagenRepository.findByImagenId(id);
         blogImagenRepository.deleteAll(relaciones);
+        List<PerfumeImagen> relacionesPerfume = perfumeImagenRepository.findByImagenId(id);
+        perfumeImagenRepository.deleteAll(relacionesPerfume);
 
         log.info("Imagen {} desacoplada de todos sus dueños", id);
         return toResponse(imagen, List.of());
@@ -192,6 +201,7 @@ public class ImagenService {
     public ImagenResponse desacoplarDe(Long idImagen, TipoDueno tipo, Long idDueno, Authentication autenticacion) {
         return switch (tipo) {
             case BLOG -> desacoplarDeBlog(idDueno, idImagen, autenticacion);
+            case PERFUME -> desacoplarDePerfume(idDueno, idImagen, autenticacion);
         };
     }
 
@@ -278,12 +288,130 @@ public class ImagenService {
     }
 
     private ImagenResponse toResponse(Imagen imagen, Collection<BlogImagen> relaciones) {
-        List<DuenoResponse> duenos = relaciones.stream()
+        List<DuenoResponse> duenos = new java.util.ArrayList<>(relaciones.stream()
                 .map(relacion -> new DuenoResponse("BLOG", relacion.getBlog().getId()))
+                .toList());
+        perfumeImagenRepository.findByImagenId(imagen.getId()).forEach(rel ->
+                duenos.add(new DuenoResponse("PERFUME", rel.getPerfume().getId())));
+        List<DuenoResponse> ordenados = duenos.stream()
                 .distinct()
                 .sorted(Comparator.comparing(DuenoResponse::tipo).thenComparing(DuenoResponse::id))
                 .toList();
 
-        return new ImagenResponse(imagen.getId(), imagen.getRuta(), imagen.getAlt(), duenos);
+        return new ImagenResponse(imagen.getId(), imagen.getRuta(), imagen.getAlt(), ordenados);
+    }
+
+    // ------------------------------------------------------------------ perfumes
+
+    @Transactional(readOnly = true)
+    public List<ImagenResumen> listarPorPerfume(Long idPerfume) {
+        buscarPerfumeVisible(idPerfume);
+        return perfumeImagenRepository.findByPerfumeIdOrderByOrdenAscIdAsc(idPerfume).stream()
+                .map(PerfumeImagen::getImagen)
+                .map(this::toResumen)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public ImagenResumen obtenerPortadaPerfume(Long idPerfume) {
+        buscarPerfumeVisible(idPerfume);
+        return perfumeImagenRepository
+                .findFirstByPerfumeIdAndTipoOrderByOrdenAscIdAsc(idPerfume, PerfumeImagen.TIPO_PRINCIPAL)
+                .map(PerfumeImagen::getImagen)
+                .map(this::toResumen)
+                .orElse(null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ImagenResumen> listarPorPerfumeGestion(Long idPerfume) {
+        buscarPerfume(idPerfume);
+        return perfumeImagenRepository.findByPerfumeIdOrderByOrdenAscIdAsc(idPerfume).stream()
+                .map(PerfumeImagen::getImagen)
+                .map(this::toResumen)
+                .toList();
+    }
+
+    @Transactional
+    public ImagenResponse subirYAgregarAPerfume(Long idPerfume, MultipartFile archivo, Authentication autenticacion) {
+        Perfume perfume = buscarPerfume(idPerfume);
+        BlogAutorizacion.verificarPersonal(autenticacion);
+        String ruta = almacenamiento.guardar(archivo, SUBCARPETA_PERFUME);
+        try {
+            Imagen imagen = new Imagen();
+            imagen.setRuta(ruta);
+            imagen = imagenRepository.saveAndFlush(imagen);
+            PerfumeImagen relacion = nuevaRelacionPerfume(perfume, imagen);
+            perfumeImagenRepository.saveAndFlush(relacion);
+            log.info("Imagen {} subida al perfume {}", imagen.getId(), idPerfume);
+            return toResponse(imagen, List.of());
+        } catch (RuntimeException e) {
+            almacenamiento.eliminar(ruta);
+            throw e;
+        }
+    }
+
+    @Transactional
+    public ImagenResponse agregarExistenteAPerfume(Long idPerfume, Long idImagen, Authentication autenticacion) {
+        Perfume perfume = buscarPerfume(idPerfume);
+        BlogAutorizacion.verificarPersonal(autenticacion);
+        Imagen imagen = buscarImagen(idImagen);
+        if (perfumeImagenRepository.findByPerfumeIdAndImagenId(idPerfume, idImagen).isPresent()) {
+            throw new ReglaNegocioException("La imagen ya está en la galería de este perfume");
+        }
+        perfumeImagenRepository.saveAndFlush(nuevaRelacionPerfume(perfume, imagen));
+        log.info("Imagen {} agregada al perfume {}", idImagen, idPerfume);
+        return toResponse(imagen);
+    }
+
+    @Transactional
+    public ImagenResponse desacoplarDePerfume(Long idPerfume, Long idImagen, Authentication autenticacion) {
+        buscarPerfume(idPerfume);
+        BlogAutorizacion.verificarPersonal(autenticacion);
+        Imagen imagen = buscarImagen(idImagen);
+        PerfumeImagen relacion = perfumeImagenRepository.findByPerfumeIdAndImagenId(idPerfume, idImagen)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Relación imagen-perfume", idImagen + " en perfume " + idPerfume));
+        perfumeImagenRepository.delete(relacion);
+        log.info("Imagen {} desacoplada del perfume {}", idImagen, idPerfume);
+        return toResponse(imagen);
+    }
+
+    @Transactional
+    public ImagenResponse asignarPortadaPerfume(Long idPerfume, Long idImagen, Authentication autenticacion) {
+        Perfume perfume = buscarPerfume(idPerfume);
+        BlogAutorizacion.verificarPersonal(autenticacion);
+        Imagen imagen = buscarImagen(idImagen);
+        PerfumeImagen portada = perfumeImagenRepository.findByPerfumeIdAndImagenId(idPerfume, idImagen)
+                .orElseGet(() -> {
+                    PerfumeImagen nueva = nuevaRelacionPerfume(perfume, imagen);
+                    nueva.setTipo(PerfumeImagen.TIPO_PRINCIPAL);
+                    return perfumeImagenRepository.saveAndFlush(nueva);
+                });
+        for (PerfumeImagen rel : perfumeImagenRepository.findByPerfumeIdOrderByOrdenAscIdAsc(idPerfume)) {
+            rel.setTipo(rel.getImagen().getId().equals(idImagen) ? PerfumeImagen.TIPO_PRINCIPAL : PerfumeImagen.TIPO_GALERIA);
+            perfumeImagenRepository.save(rel);
+        }
+        return toResponse(imagen);
+    }
+
+    private static PerfumeImagen nuevaRelacionPerfume(Perfume perfume, Imagen imagen) {
+        PerfumeImagen relacion = new PerfumeImagen();
+        relacion.setPerfume(perfume);
+        relacion.setImagen(imagen);
+        relacion.setTipo(PerfumeImagen.TIPO_GALERIA);
+        relacion.setOrden(0);
+        return relacion;
+    }
+
+    private Perfume buscarPerfume(Long idPerfume) {
+        return perfumeRepository.findById(idPerfume)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Perfume", idPerfume));
+    }
+
+    private Perfume buscarPerfumeVisible(Long idPerfume) {
+        Perfume perfume = buscarPerfume(idPerfume);
+        if (!Boolean.TRUE.equals(perfume.getActivo()) || perfume.getDeletedAt() != null) {
+            throw new RecursoNoEncontradoException("Perfume", idPerfume);
+        }
+        return perfume;
     }
 }

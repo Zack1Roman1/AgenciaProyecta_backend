@@ -8,4 +8,6 @@ import java.util.List;
 public interface RegionRepository extends JpaRepository<Region, Integer> {
 
     List<Region> findByNombre(String nombre);
+
+    List<Region> findAllByOrderByNombreAsc();
 }

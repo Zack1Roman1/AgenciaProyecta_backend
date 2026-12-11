@@ -2,14 +2,22 @@ package cl.agenciaproyecta.api.service;
 
 import cl.agenciaproyecta.api.dto.BoletaEnviadaResponse;
 import cl.agenciaproyecta.api.dto.BoletaPedido;
+import cl.agenciaproyecta.api.dto.CotizacionItemRequest;
+import cl.agenciaproyecta.api.dto.CotizacionItemResponse;
+import cl.agenciaproyecta.api.dto.CotizacionRequest;
+import cl.agenciaproyecta.api.dto.CotizacionResponse;
+import cl.agenciaproyecta.api.dto.PageResponse;
 import cl.agenciaproyecta.api.dto.PedidoCreadoResponse;
 import cl.agenciaproyecta.api.dto.PedidoItemRequest;
+import cl.agenciaproyecta.api.dto.PedidoItemResponse;
 import cl.agenciaproyecta.api.dto.PedidoRequest;
+import cl.agenciaproyecta.api.dto.PedidoResponse;
 import cl.agenciaproyecta.api.entity.Comuna;
 import cl.agenciaproyecta.api.entity.EstadoPedido;
 import cl.agenciaproyecta.api.entity.Pedido;
 import cl.agenciaproyecta.api.entity.PedidoItem;
 import cl.agenciaproyecta.api.entity.Perfume;
+import cl.agenciaproyecta.api.entity.Usuario;
 import cl.agenciaproyecta.api.event.PedidoCreadoEvent;
 import cl.agenciaproyecta.api.exception.RecursoNoEncontradoException;
 import cl.agenciaproyecta.api.exception.ReglaNegocioException;
@@ -20,6 +28,8 @@ import cl.agenciaproyecta.api.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -133,6 +143,118 @@ public class PedidoService {
         return construirBoleta(pedido, comuna);
     }
 
+    @Transactional(readOnly = true)
+    public PageResponse<PedidoResponse> listar(EstadoPedido estado, Pageable pageable) {
+        var page = (estado == null)
+                ? pedidoRepository.findAll(pageable)
+                : pedidoRepository.findByEstadoOrderByCreatedAtDesc(estado, pageable);
+        return PageResponse.de(page.map(this::aResponse));
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<PedidoResponse> listarMios(String correo, Pageable pageable) {
+        Usuario usuario = usuarioRepository.findByCorreo(correo)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Usuario", correo));
+        return PageResponse.de(pedidoRepository.findByUsuarioIdOrderByCreatedAtDesc(usuario.getId(), pageable)
+                .map(this::aResponse));
+    }
+
+    @Transactional(readOnly = true)
+    public PedidoResponse buscarPorId(Long id, String correo, boolean esPersonal) {
+        Pedido pedido = pedidoRepository.findById(id)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Pedido", id));
+        if (!esPersonal) {
+            Usuario usuario = usuarioRepository.findByCorreo(correo)
+                    .orElseThrow(() -> new RecursoNoEncontradoException("Usuario", correo));
+            if (pedido.getUsuarioId() == null || !pedido.getUsuarioId().equals(usuario.getId())) {
+                throw new AccessDeniedException("El pedido no pertenece al usuario");
+            }
+        }
+        return aResponse(pedido);
+    }
+
+    @Transactional
+    public PedidoResponse cambiarEstado(Long id, EstadoPedido estado) {
+        Pedido pedido = pedidoRepository.findById(id)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Pedido", id));
+        if (pedido.getEstado() == EstadoPedido.cancelado) {
+            throw new ReglaNegocioException("No se puede cambiar el estado de un pedido cancelado");
+        }
+        pedido.setEstado(estado);
+        Pedido guardado = pedidoRepository.save(pedido);
+        log.info("Pedido {} cambió a estado {}", id, estado);
+        return aResponse(guardado);
+    }
+
+    private PedidoResponse aResponse(Pedido pedido) {
+        List<PedidoItemResponse> items = pedido.getItems().stream()
+                .map(item -> new PedidoItemResponse(
+                        item.getId(),
+                        item.getPerfumeId(),
+                        item.getNombre(),
+                        item.getCodigo(),
+                        item.getMl(),
+                        item.getCantidad(),
+                        item.getPrecioUnitario(),
+                        item.getSubtotal()))
+                .toList();
+        return new PedidoResponse(
+                pedido.getId(),
+                pedido.getUsuarioId(),
+                pedido.getEstado(),
+                pedido.getNombreContacto(),
+                pedido.getCorreoContacto(),
+                pedido.getTelefonoContacto(),
+                pedido.getDireccionEntrega(),
+                pedido.getComunaId(),
+                pedido.getSubtotal(),
+                pedido.getDescuento(),
+                pedido.getTotal(),
+                pedido.getCreatedAt(),
+                items);
+    }
+
+
+    @Transactional(readOnly = true)
+    public CotizacionResponse cotizar(CotizacionRequest request) {
+        Map<Long, Integer> cantidades = new LinkedHashMap<>();
+        for (CotizacionItemRequest item : request.items()) {
+            cantidades.merge(item.perfumeId(), item.cantidad(), Integer::sum);
+        }
+        List<Perfume> encontrados = perfumeRepository.findAllById(cantidades.keySet());
+        Map<Long, Perfume> porId = encontrados.stream().collect(Collectors.toMap(Perfume::getId, Function.identity()));
+
+        boolean valida = true;
+        BigDecimal subtotal = BigDecimal.ZERO;
+        List<CotizacionItemResponse> items = new java.util.ArrayList<>();
+
+        for (Map.Entry<Long, Integer> linea : cantidades.entrySet()) {
+            Long id = linea.getKey();
+            int cantidad = linea.getValue();
+            Perfume perfume = porId.get(id);
+            if (perfume == null) {
+                valida = false;
+                items.add(new CotizacionItemResponse(id, null, null, null, null, cantidad, BigDecimal.ZERO, 0, false, "Perfume no existe"));
+                continue;
+            }
+            String mensaje = null;
+            boolean disponible = true;
+            if (!Boolean.TRUE.equals(perfume.getActivo()) || perfume.getDeletedAt() != null) {
+                disponible = false; mensaje = "Producto no disponible";
+            } else if (perfume.getPrecio() == null || perfume.getMl() == null || perfume.getMl() <= 0) {
+                disponible = false; mensaje = "Producto no está a la venta";
+            } else if (perfume.getStock() == null || perfume.getStock() < cantidad) {
+                disponible = false; mensaje = "Stock insuficiente";
+            }
+            BigDecimal precio = perfume.getPrecio() == null ? BigDecimal.ZERO : perfume.getPrecio().setScale(2, RoundingMode.HALF_UP);
+            BigDecimal lineaSubtotal = disponible ? precio.multiply(BigDecimal.valueOf(cantidad)).setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO;
+            if (disponible) subtotal = subtotal.add(lineaSubtotal); else valida = false;
+            items.add(new CotizacionItemResponse(perfume.getId(), perfume.getNombre(), perfume.getCodigo(), perfume.getMl(), precio,
+                    cantidad, lineaSubtotal, perfume.getStock() == null ? 0 : perfume.getStock(), disponible, mensaje));
+        }
+        subtotal = subtotal.setScale(2, RoundingMode.HALF_UP);
+        return new CotizacionResponse(items, subtotal, subtotal, valida);
+    }
     private static Map<Long, Integer> agruparCantidades(List<PedidoItemRequest> items) {
         Map<Long, Integer> cantidades = new LinkedHashMap<>();
         for (PedidoItemRequest item : items) {

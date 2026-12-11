@@ -1,5 +1,6 @@
 package cl.agenciaproyecta.api.controller;
 
+import cl.agenciaproyecta.api.dto.CambiarPasswordRequest;
 import cl.agenciaproyecta.api.dto.PageResponse;
 import cl.agenciaproyecta.api.dto.PerfilRequest;
 import cl.agenciaproyecta.api.dto.UsuarioRequest;
@@ -69,6 +70,14 @@ public class UsuarioController {
     public UsuarioResponse actualizarMiPerfil(Authentication autenticacion,
                                               @Valid @RequestBody PerfilRequest request) {
         return usuarioService.actualizarPerfil(autenticacion.getName(), request);
+    }
+
+    @PatchMapping("/me/password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Cambiar mi contraseña (requiere la clave actual)")
+    public void cambiarPassword(Authentication autenticacion,
+                                @Valid @RequestBody CambiarPasswordRequest request) {
+        usuarioService.cambiarPassword(autenticacion.getName(), request.claveActual(), request.claveNueva());
     }
 
     @PatchMapping("/me/desactivar")

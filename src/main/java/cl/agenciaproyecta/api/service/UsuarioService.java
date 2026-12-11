@@ -126,6 +126,19 @@ public class UsuarioService {
         return usuarioMapper.toResponse(usuario);
     }
 
+    /** Cambia la contraseña del usuario autenticado (requiere contraseña actual). */
+    @Transactional
+    public void cambiarPassword(String correo, String claveActual, String claveNueva) {
+        Usuario usuario = usuarioRepository.findByCorreo(correo)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Usuario", correo));
+        if (usuario.getPasswordHash() == null || !passwordEncoder.matches(claveActual, usuario.getPasswordHash())) {
+            throw new ReglaNegocioException("La clave actual no es válida");
+        }
+        usuario.setPasswordHash(passwordEncoder.encode(claveNueva));
+        usuarioRepository.save(usuario);
+        log.info("Usuario {} cambió su contraseña", correo);
+    }
+
     /** Cualquier usuario autenticado actualiza sus propios datos personales. */
     @Transactional
     public UsuarioResponse actualizarPerfil(String correo, PerfilRequest request) {
