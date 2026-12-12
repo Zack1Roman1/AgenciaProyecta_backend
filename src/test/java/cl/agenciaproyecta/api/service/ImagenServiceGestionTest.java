@@ -11,6 +11,8 @@ import cl.agenciaproyecta.api.exception.ReglaNegocioException;
 import cl.agenciaproyecta.api.repository.BlogImagenRepository;
 import cl.agenciaproyecta.api.repository.BlogRepository;
 import cl.agenciaproyecta.api.repository.ImagenRepository;
+import cl.agenciaproyecta.api.repository.PerfumeImagenRepository;
+import cl.agenciaproyecta.api.repository.PerfumeRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -45,13 +47,18 @@ class ImagenServiceGestionTest {
     @Mock
     private BlogImagenRepository blogImagenRepository;
     @Mock
+    private PerfumeRepository perfumeRepository;
+    @Mock
+    private PerfumeImagenRepository perfumeImagenRepository;
+    @Mock
     private AlmacenamientoService almacenamiento;
 
     private ImagenService service;
 
     @BeforeEach
     void crearService() {
-        service = new ImagenService(imagenRepository, blogRepository, blogImagenRepository, almacenamiento);
+        service = new ImagenService(imagenRepository, blogRepository, blogImagenRepository,
+                perfumeRepository, perfumeImagenRepository, almacenamiento);
     }
 
     private static Authentication sesion(String correo, String rol) {
