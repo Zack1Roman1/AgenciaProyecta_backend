@@ -5,7 +5,7 @@ contraseña y con Google, usuarios, regiones y comunas, blogs, contacto, imágen
 checkout y envío de la boleta por correo.
 
 El catálogo está publicado: los 104 perfumes del seed quedan como una sola
-presentación de 100 ml, activos y con precio (migración V10). Hay endpoints
+presentación de 100 ml, activos y con precio (migraciones V10 y V14). Hay endpoints
 públicos (listado con filtros, ficha por id o slug, vistas) y de gestión
 (solo ADMINISTRADOR escribe; VENDEDOR es solo lectura). El contrato completo
 está en [docs/CONTRATO_API.md](docs/CONTRATO_API.md).
@@ -216,7 +216,7 @@ un volumen en `/app/uploads` para conservar las imágenes.
 5. Añadir la consulta y gestión de pedidos para administrador y vendedor.
 
 
-## Paridad con el frontend (V6–V12)
+## Paridad con el frontend (V6–V14)
 
 | Migración | Contenido |
 |---|---|
@@ -224,9 +224,11 @@ un volumen en `/app/uploads` para conservar las imágenes.
 | V7 | `descuento`, `precio_oferta`, `destacado`, `novedad`, `vistas`, `stock_critico` = 3 |
 | V8 | Etiqueta de género `Mixto` |
 | V9 | Contrato de pedido: `numero`, `envio`, snapshots de ítem, estados renombrados |
-| V10 | Seed: una presentación de 100 ml por perfume, activos |
-| V11 | `usuario.created_at` |
-| V12 | Contacto: `asunto` y `leido` |
+| V10 | Seed del catálogo en 100 ml (activa los perfumes) |
+| V11 | `descuento` pasa de TINYINT a INT |
+| V12 | `usuario.created_at` |
+| V13 | Contacto: `asunto` y `leido` |
+| V14 | Datos exactos del frontend: precio, stock, ofertas, destacado, novedad, vistas y slugs |
 
 ### Imágenes: carpeta local o bucket S3
 
