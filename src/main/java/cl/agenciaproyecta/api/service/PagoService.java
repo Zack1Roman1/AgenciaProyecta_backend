@@ -289,7 +289,7 @@ public class PagoService {
     private void aprobarEnTransaccion(Pedido pedido, Pago pago) {
         stockService.descontarSiCorresponde(pedido, pago);
         pago.setEstado(EstadoPago.aprobado);
-        pedido.setEstado(EstadoPedido.pagado);
+        pedido.setEstado(EstadoPedido.pagada);
         pagoRepository.save(pago);
         pedidoRepository.save(pedido);
         eventPublisher.publishEvent(new PagoAprobadoEvent(pedidoService.armarBoleta(pedido)));
@@ -299,7 +299,7 @@ public class PagoService {
         stockService.reponerSiCorresponde(pedido, pago);
         pago.setEstado(EstadoPago.reembolsado);
         pago.setActualizadoAt(LocalDateTime.now());
-        pedido.setEstado(EstadoPedido.cancelado);
+        pedido.setEstado(EstadoPedido.cancelada);
         pagoRepository.save(pago);
         pedidoRepository.save(pedido);
     }
@@ -313,7 +313,7 @@ public class PagoService {
         pago.setEstadoExterno(r.estadoExterno());
         pago.setPayloadResumen(recortar("sin stock al aprobar; " + r.resumen(), 500));
         pago.setActualizadoAt(LocalDateTime.now());
-        pedido.setEstado(EstadoPedido.cancelado);
+        pedido.setEstado(EstadoPedido.cancelada);
         pagoRepository.save(pago);
         pedidoRepository.save(pedido);
         return new ResultadoAplicacion(PagoResponse.de(pago), true, "cancelado por falta de stock");

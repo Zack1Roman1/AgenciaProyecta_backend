@@ -8,17 +8,29 @@ import java.util.List;
 
 public record PedidoResponse(
         Long id,
+        Long numero,
         Long usuarioId,
         EstadoPedido estado,
-        String nombreContacto,
-        String correoContacto,
-        String telefonoContacto,
-        String direccionEntrega,
-        Integer comunaId,
+        String metodoPago,
+        String pagoEstado,
+        LocalDateTime creadoEn,
         BigDecimal subtotal,
         BigDecimal descuento,
+        BigDecimal envio,
         BigDecimal total,
-        LocalDateTime createdAt,
+        ClientePedidoResponse cliente,
         List<PedidoItemResponse> items
 ) {
+
+    public record ClientePedidoResponse(
+            String nombre,
+            String correo,
+            String telefono,
+            String direccion,
+            Integer comunaId,
+            String comuna,
+            Integer regionId,
+            String region
+    ) {
+    }
 }

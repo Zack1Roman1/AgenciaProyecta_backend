@@ -13,6 +13,7 @@ import java.util.List;
  */
 public record BoletaPedido(
         Long pedidoId,
+        Long numero,
         EstadoPedido estado,
         LocalDateTime fecha,
         String nombreContacto,
@@ -24,6 +25,7 @@ public record BoletaPedido(
         List<ItemBoleta> items,
         BigDecimal subtotal,
         BigDecimal descuento,
+        BigDecimal envio,
         BigDecimal total
 ) {
 

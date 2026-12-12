@@ -189,11 +189,11 @@ class PagoControllerTest {
     @Test
     void clienteConsultaLosPagosDeSuPedido() throws Exception {
         when(pagoService.pagosDelPedido(123L, "ana@correo.cl", false))
-                .thenReturn(new PagosPedidoResponse(123L, EstadoPedido.pagado, List.of(pago())));
+                .thenReturn(new PagosPedidoResponse(123L, EstadoPedido.pagada, List.of(pago())));
 
         mockMvc.perform(get("/api/v1/pagos/pedido/123").with(user("ana@correo.cl").roles("CLIENTE")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.estadoPedido").value("pagado"))
+                .andExpect(jsonPath("$.estadoPedido").value("pagada"))
                 .andExpect(jsonPath("$.pagos[0].referenciaExterna").value("SIM-1"));
     }
 

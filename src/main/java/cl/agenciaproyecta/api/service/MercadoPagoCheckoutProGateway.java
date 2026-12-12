@@ -56,6 +56,15 @@ public class MercadoPagoCheckoutProGateway implements PaymentGateway {
             linea.put("currency_id", "CLP");
             items.add(linea);
         }
+        if (pedido.getEnvio() != null && pedido.getEnvio().signum() > 0) {
+            Map<String, Object> envio = new LinkedHashMap<>();
+            envio.put("id", "ENVIO");
+            envio.put("title", "Envío");
+            envio.put("quantity", 1);
+            envio.put("unit_price", pedido.getEnvio().setScale(0, RoundingMode.HALF_UP));
+            envio.put("currency_id", "CLP");
+            items.add(envio);
+        }
         cuerpo.put("items", items);
         cuerpo.put("external_reference", String.valueOf(pedido.getId()));
         cuerpo.put("payer", Map.of("email", pedido.getCorreoContacto()));

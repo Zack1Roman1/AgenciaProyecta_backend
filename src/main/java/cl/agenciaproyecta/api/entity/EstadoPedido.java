@@ -1,11 +1,11 @@
 package cl.agenciaproyecta.api.entity;
 
-/** Estados permitidos por el CHECK de la tabla pedido. */
+/** Estados permitidos por el CHECK de la tabla pedido (contrato frontend). */
 public enum EstadoPedido {
     pendiente,
-    pagado,
+    pagada,
     preparando,
-    enviado,
-    entregado,
-    cancelado
+    enviada,
+    entregada,
+    cancelada
 }

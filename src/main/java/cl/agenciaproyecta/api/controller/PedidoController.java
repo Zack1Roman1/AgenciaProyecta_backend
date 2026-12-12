@@ -33,6 +33,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
+import java.time.LocalDate;
 
 @RestController
 @RequestMapping("/api/v1/pedidos")
@@ -77,8 +78,11 @@ public class PedidoController {
     @GetMapping
     @Operation(summary = "Listar pedidos (ADMINISTRADOR o VENDEDOR)")
     public PageResponse<PedidoResponse> listar(@ParameterObject Pageable pageable,
-                                               @RequestParam(required = false) cl.agenciaproyecta.api.entity.EstadoPedido estado) {
-        return pedidoService.listar(estado, pageable);
+                                               @RequestParam(required = false) cl.agenciaproyecta.api.entity.EstadoPedido estado,
+                                               @RequestParam(required = false) String q,
+                                               @RequestParam(required = false) LocalDate desde,
+                                               @RequestParam(required = false) LocalDate hasta) {
+        return pedidoService.listar(estado, q, desde, hasta, pageable);
     }
 
     @GetMapping("/mios")

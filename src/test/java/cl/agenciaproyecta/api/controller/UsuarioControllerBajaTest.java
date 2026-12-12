@@ -5,6 +5,7 @@ import cl.agenciaproyecta.api.exception.RecursoNoEncontradoException;
 import cl.agenciaproyecta.api.exception.ReglaNegocioException;
 import cl.agenciaproyecta.api.security.JwtService;
 import cl.agenciaproyecta.api.security.SecurityConfig;
+import cl.agenciaproyecta.api.service.PedidoService;
 import cl.agenciaproyecta.api.service.UsuarioService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,6 +35,9 @@ class UsuarioControllerBajaTest {
 
     @Autowired
     private MockMvc mockMvc;
+    @MockitoBean
+    private PedidoService pedidoService;
+
     @MockitoBean
     private UsuarioService usuarioService;
     @MockitoBean

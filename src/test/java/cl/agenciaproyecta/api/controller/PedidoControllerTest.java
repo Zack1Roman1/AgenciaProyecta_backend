@@ -57,16 +57,18 @@ class PedidoControllerTest {
     @Test
     void crearPedidoComoClienteDevuelve201ConLocation() throws Exception {
         when(pedidoService.crear(any(PedidoRequest.class), any())).thenReturn(new PedidoCreadoResponse(
-                10L, EstadoPedido.pendiente, new BigDecimal("39980.00"), BigDecimal.ZERO,
-                new BigDecimal("39980.00"), "ana@correo.cl", LocalDateTime.of(2026, 12, 7, 12, 0)));
+                10L, 10010L, EstadoPedido.pendiente, new BigDecimal("39980.00"), BigDecimal.ZERO,
+                new BigDecimal("4990.00"), new BigDecimal("44970.00"), "ana@correo.cl", LocalDateTime.of(2026, 12, 7, 12, 0)));
 
         mockMvc.perform(post("/api/v1/pedidos").contentType(MediaType.APPLICATION_JSON).content(JSON_PEDIDO)
                         .with(user("cliente@correo.cl").roles("CLIENTE")))
                 .andExpect(status().isCreated())
                 .andExpect(header().string("Location", "http://localhost/api/v1/pedidos/10"))
                 .andExpect(jsonPath("$.id").value(10))
+                .andExpect(jsonPath("$.numero").value(10010))
                 .andExpect(jsonPath("$.correoContacto").value("ana@correo.cl"))
-                .andExpect(jsonPath("$.total").value(39980.00));
+                .andExpect(jsonPath("$.envio").value(4990.00))
+                .andExpect(jsonPath("$.total").value(44970.00));
     }
 
     @Test

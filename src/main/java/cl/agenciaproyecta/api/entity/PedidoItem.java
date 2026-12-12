@@ -38,6 +38,14 @@ public class PedidoItem {
     @Column(name = "nombre", nullable = false)
     private String nombre;
 
+    /** Snapshot de marca al momento de la compra. */
+    @Column(name = "marca", nullable = false, length = 150)
+    private String marca = "";
+
+    /** Snapshot de familia al momento de la compra (nullable). */
+    @Column(name = "familia", length = 100)
+    private String familia;
+
     @Column(name = "codigo", nullable = false, length = 60)
     private String codigo;
 

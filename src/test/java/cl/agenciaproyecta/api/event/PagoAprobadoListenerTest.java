@@ -21,8 +21,8 @@ class PagoAprobadoListenerTest {
     private final PagoAprobadoListener listener = new PagoAprobadoListener(correo);
 
     private static BoletaPedido boleta() {
-        return new BoletaPedido(1L, null, LocalDateTime.now(), "Ana", "ana@correo.cl", "+56911111111",
-                "Calle 1", "Santiago", "RM", List.of(), BigDecimal.TEN, BigDecimal.ZERO, BigDecimal.TEN);
+        return new BoletaPedido(1L, 10001L, cl.agenciaproyecta.api.entity.EstadoPedido.pagada, LocalDateTime.now(), "Ana", "ana@correo.cl", "+56911111111",
+                "Calle 1", "Santiago", "RM", List.of(), BigDecimal.TEN, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.TEN);
     }
 
     @Test

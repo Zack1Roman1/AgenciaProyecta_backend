@@ -4,12 +4,14 @@ import java.math.BigDecimal;
 
 public record PedidoItemResponse(
         Long id,
-        Long perfumeId,
-        String nombre,
+        Long productoId,
         String codigo,
+        String nombre,
+        String marca,
+        String familia,
         Integer ml,
-        Integer cantidad,
         BigDecimal precioUnitario,
+        Integer cantidad,
         BigDecimal subtotal
 ) {
 }

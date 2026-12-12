@@ -127,7 +127,7 @@ class PagoServiceTest {
 
     @Test
     void rechazaUnPedidoQueNoEstaPendiente() {
-        pedido.setEstado(EstadoPedido.pagado);
+        pedido.setEstado(EstadoPedido.pagada);
         assertThatThrownBy(() -> servicio.crearPreferencia(5L)).isInstanceOf(ReglaNegocioException.class);
         verify(pagoRepository, never()).save(any());
     }
@@ -161,7 +161,7 @@ class PagoServiceTest {
 
         assertThat(pago.getEstado()).isEqualTo(EstadoPago.aprobado);
         assertThat(pago.isStockDescontado()).isTrue();
-        assertThat(pedido.getEstado()).isEqualTo(EstadoPedido.pagado);
+        assertThat(pedido.getEstado()).isEqualTo(EstadoPedido.pagada);
         verify(perfumeRepository, times(1)).descontarStock(10L, 2);
         verify(eventos, times(1)).publishEvent(any(PagoAprobadoEvent.class));
     }
@@ -213,7 +213,7 @@ class PagoServiceTest {
         servicio.resolverSimulado("SIM-1", ResultadoSimulado.aprobado);
 
         assertThat(pago.getEstado()).isEqualTo(EstadoPago.rechazado);
-        assertThat(pedido.getEstado()).isEqualTo(EstadoPedido.cancelado);
+        assertThat(pedido.getEstado()).isEqualTo(EstadoPedido.cancelada);
         assertThat(pago.isStockDescontado()).isFalse();
         verify(eventos, never()).publishEvent(any());
     }
@@ -266,7 +266,7 @@ class PagoServiceTest {
         assertThat(respuesta.procesado()).isTrue();
         assertThat(pago.getReferenciaExterna()).isEqualTo("555");
         assertThat(pago.getEstado()).isEqualTo(EstadoPago.aprobado);
-        assertThat(pedido.getEstado()).isEqualTo(EstadoPedido.pagado);
+        assertThat(pedido.getEstado()).isEqualTo(EstadoPedido.pagada);
         verify(perfumeRepository, times(1)).descontarStock(10L, 2);
     }
 
@@ -338,14 +338,14 @@ class PagoServiceTest {
         pago.setEstado(EstadoPago.aprobado);
         pago.setStockDescontado(true);
         pago.setMonto(pedido.getTotal());
-        pedido.setEstado(EstadoPedido.pagado);
+        pedido.setEstado(EstadoPedido.pagada);
         when(pagoRepository.findByReferenciaExterna("555")).thenReturn(Optional.of(pago));
         when(gateway.consultar("555")).thenReturn(resultadoMp(EstadoPago.reembolsado, "39980"));
 
         servicio.procesarNotificacionDePago("555");
 
         assertThat(pago.getEstado()).isEqualTo(EstadoPago.reembolsado);
-        assertThat(pedido.getEstado()).isEqualTo(EstadoPedido.cancelado);
+        assertThat(pedido.getEstado()).isEqualTo(EstadoPedido.cancelada);
         verify(perfumeRepository).reponerStock(eq(10L), eq(2));
     }
 }

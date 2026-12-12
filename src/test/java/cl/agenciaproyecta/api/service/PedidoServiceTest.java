@@ -13,6 +13,8 @@ import cl.agenciaproyecta.api.event.PedidoCreadoEvent;
 import cl.agenciaproyecta.api.exception.RecursoNoEncontradoException;
 import cl.agenciaproyecta.api.exception.ReglaNegocioException;
 import cl.agenciaproyecta.api.repository.ComunaRepository;
+import cl.agenciaproyecta.api.repository.MarcaRepository;
+import cl.agenciaproyecta.api.repository.PagoRepository;
 import cl.agenciaproyecta.api.repository.PedidoRepository;
 import cl.agenciaproyecta.api.repository.PerfumeRepository;
 import cl.agenciaproyecta.api.repository.UsuarioRepository;
@@ -48,12 +50,30 @@ class PedidoServiceTest {
     @Mock
     private UsuarioRepository usuarioRepository;
     @Mock
+    private PagoRepository pagoRepository;
+    @Mock
+    private MarcaRepository marcaRepository;
+    @Mock
     private BoletaEmailService boletaEmailService;
     @Mock
     private ApplicationEventPublisher eventPublisher;
 
-    @InjectMocks
     private PedidoService service;
+
+    @org.junit.jupiter.api.BeforeEach
+    void setUp() {
+        service = new PedidoService(
+                pedidoRepository,
+                perfumeRepository,
+                usuarioRepository,
+                comunaRepository,
+                pagoRepository,
+                marcaRepository,
+                eventPublisher,
+                boletaEmailService,
+                new BigDecimal("4990"),
+                new BigDecimal("50000"));
+    }
 
     private static Perfume perfume(Long id, String nombre, String precio, int stock) {
         Perfume p = new Perfume();
@@ -96,29 +116,33 @@ class PedidoServiceTest {
         when(comunaRepository.findById(13101)).thenReturn(Optional.of(comuna()));
         when(pedidoRepository.save(any(Pedido.class))).thenAnswer(inv -> {
             Pedido pedido = inv.getArgument(0);
-            pedido.setId(10L);
+            if (pedido.getId() == null) pedido.setId(10L);
             return pedido;
         });
 
         PedidoCreadoResponse respuesta = service.crear(request(), null);
 
         ArgumentCaptor<Pedido> captor = ArgumentCaptor.forClass(Pedido.class);
-        verify(pedidoRepository).save(captor.capture());
+        verify(pedidoRepository, org.mockito.Mockito.atLeastOnce()).save(captor.capture());
         Pedido guardado = captor.getValue();
 
         assertEquals(10L, respuesta.id());
+        assertEquals(10010L, respuesta.numero());
         assertEquals(EstadoPedido.pendiente, respuesta.estado());
         assertEquals(new BigDecimal("39980.00"), respuesta.subtotal());
-        assertEquals(new BigDecimal("39980.00"), respuesta.total());
+        assertEquals(new BigDecimal("4990"), respuesta.envio());
+        assertEquals(new BigDecimal("44970.00"), respuesta.total());
         assertEquals("ana@correo.cl", respuesta.correoContacto());
         assertEquals(1, guardado.getItems().size());
         assertEquals(new BigDecimal("19990.00"), guardado.getItems().get(0).getPrecioUnitario());
         assertEquals(new BigDecimal("39980.00"), guardado.getItems().get(0).getSubtotal());
+        assertEquals(10010L, guardado.getNumero());
 
         ArgumentCaptor<PedidoCreadoEvent> evento = ArgumentCaptor.forClass(PedidoCreadoEvent.class);
         verify(eventPublisher).publishEvent(evento.capture());
         assertEquals("ana@correo.cl", evento.getValue().boleta().correoContacto());
         assertEquals("Santiago", evento.getValue().boleta().comuna());
+        assertEquals(new BigDecimal("4990"), evento.getValue().boleta().envio());
 
         // La regla del proyecto descuenta stock al aprobar el pago, no al crear el pedido.
         verify(perfumeRepository, never()).save(any());
@@ -133,18 +157,23 @@ class PedidoServiceTest {
         when(perfumeRepository.findAllById(any())).thenReturn(List.of(p));
         when(comunaRepository.findById(13101)).thenReturn(Optional.of(comuna()));
         when(usuarioRepository.findByCorreo("ana@correo.cl")).thenReturn(Optional.of(cliente));
-        when(pedidoRepository.save(any(Pedido.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(pedidoRepository.save(any(Pedido.class))).thenAnswer(inv -> {
+            Pedido pedido = inv.getArgument(0);
+            if (pedido.getId() == null) pedido.setId(10L);
+            return pedido;
+        });
 
         service.crear(request(), "ana@correo.cl");
 
         ArgumentCaptor<Pedido> captor = ArgumentCaptor.forClass(Pedido.class);
-        verify(pedidoRepository).save(captor.capture());
+        verify(pedidoRepository, org.mockito.Mockito.atLeastOnce()).save(captor.capture());
         assertEquals(7L, captor.getValue().getUsuarioId());
     }
 
     @Test
     void rechazaUnPerfumeSinStock() {
         Perfume p = perfume(1L, "Perfume Uno", "19990.00", 1);
+        when(comunaRepository.findById(13101)).thenReturn(Optional.of(comuna()));
         when(perfumeRepository.findAllById(any())).thenReturn(List.of(p));
 
         assertThrows(ReglaNegocioException.class, () -> service.crear(request(), null));
@@ -155,6 +184,7 @@ class PedidoServiceTest {
     void rechazaUnPerfumeSinPrecio() {
         Perfume p = perfume(1L, "Perfume Uno", "0", 10);
         p.setPrecio(null);
+        when(comunaRepository.findById(13101)).thenReturn(Optional.of(comuna()));
         when(perfumeRepository.findAllById(any())).thenReturn(List.of(p));
 
         assertThrows(ReglaNegocioException.class, () -> service.crear(request(), null));
@@ -163,6 +193,7 @@ class PedidoServiceTest {
 
     @Test
     void rechazaUnPerfumeInexistente() {
+        when(comunaRepository.findById(13101)).thenReturn(Optional.of(comuna()));
         when(perfumeRepository.findAllById(any())).thenReturn(List.of());
 
         assertThrows(RecursoNoEncontradoException.class, () -> service.crear(request(), null));

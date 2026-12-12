@@ -18,6 +18,11 @@ public interface PagoRepository extends JpaRepository<Pago, Long> {
 
     List<Pago> findByPedidoIdOrderByCreatedAtDescIdDesc(Long pedidoId);
 
+    Optional<Pago> findFirstByPedidoIdOrderByCreatedAtDescIdDesc(Long pedidoId);
+
+    @Query("select p from Pago p where p.pedidoId in :pedidoIds order by p.createdAt desc, p.id desc")
+    List<Pago> findByPedidoIdInOrderByCreatedAtDescIdDesc(@Param("pedidoIds") List<Long> pedidoIds);
+
     /** Solo el id del pedido (sin cargar la entidad), para bloquear el pedido antes de leer el pago. */
     @Query("select p.pedidoId from Pago p where p.referenciaExterna = :referencia")
     Optional<Long> buscarPedidoIdPorReferenciaExterna(@Param("referencia") String referencia);

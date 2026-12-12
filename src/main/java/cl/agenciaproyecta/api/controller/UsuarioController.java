@@ -2,9 +2,11 @@ package cl.agenciaproyecta.api.controller;
 
 import cl.agenciaproyecta.api.dto.CambiarPasswordRequest;
 import cl.agenciaproyecta.api.dto.PageResponse;
+import cl.agenciaproyecta.api.dto.PedidoResponse;
 import cl.agenciaproyecta.api.dto.PerfilRequest;
 import cl.agenciaproyecta.api.dto.UsuarioRequest;
 import cl.agenciaproyecta.api.dto.UsuarioResponse;
+import cl.agenciaproyecta.api.service.PedidoService;
 import cl.agenciaproyecta.api.service.UsuarioService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
@@ -28,6 +30,7 @@ import java.net.URI;
 public class UsuarioController {
 
     private final UsuarioService usuarioService;
+    private final PedidoService pedidoService;
 
     @PostMapping
     @SecurityRequirements
@@ -104,5 +107,11 @@ public class UsuarioController {
     @Operation(summary = "Buscar un usuario por id (solo administrador)")
     public UsuarioResponse buscarPorId(@PathVariable Long id) {
         return usuarioService.buscarPorId(id);
+    }
+
+    @GetMapping("/{id}/pedidos")
+    @Operation(summary = "Listar pedidos de un usuario (solo administrador)")
+    public PageResponse<PedidoResponse> pedidosDelUsuario(@PathVariable Long id, @ParameterObject Pageable pageable) {
+        return pedidoService.listarPorUsuarioId(id, pageable);
     }
 }

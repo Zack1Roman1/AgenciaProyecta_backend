@@ -33,6 +33,10 @@ public class Pedido {
     @Column(name = "id")
     private Long id;
 
+    /** Número visible de orden (10000 + id). */
+    @Column(name = "numero", unique = true)
+    private Long numero;
+
     /** NULL cuando la compra la hizo un invitado. */
     @Column(name = "usuario_id")
     private Long usuarioId;
@@ -46,6 +50,9 @@ public class Pedido {
 
     @Column(name = "descuento", nullable = false, precision = 12, scale = 2)
     private BigDecimal descuento = BigDecimal.ZERO;
+
+    @Column(name = "envio", nullable = false, precision = 12, scale = 2)
+    private BigDecimal envio = BigDecimal.ZERO;
 
     @Column(name = "total", nullable = false, precision = 12, scale = 2)
     private BigDecimal total = BigDecimal.ZERO;

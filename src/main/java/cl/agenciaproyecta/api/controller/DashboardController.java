@@ -29,7 +29,7 @@ public class DashboardController {
         long totalPerfumes = perfumeRepository.count();
         long totalPedidos = pedidoRepository.count();
         long pendientes = pedidoRepository.countByEstado(EstadoPedido.pendiente);
-        long pagados = pedidoRepository.countByEstado(EstadoPedido.pagado);
+        long pagados = pedidoRepository.countByEstado(EstadoPedido.pagada);
         long criticos = perfumeRepository.countCriticosActivos();
         return new DashboardResumenResponse(totalUsuarios, totalPerfumes, totalPedidos, pendientes, pagados, criticos);
     }
