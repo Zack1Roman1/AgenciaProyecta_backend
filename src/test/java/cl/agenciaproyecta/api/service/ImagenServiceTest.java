@@ -65,7 +65,8 @@ class ImagenServiceTest {
     @BeforeEach
     void crearService() {
         service = new ImagenService(imagenRepository, blogRepository, blogImagenRepository,
-                perfumeRepository, perfumeImagenRepository, almacenamiento);
+                perfumeRepository, perfumeImagenRepository, almacenamiento,
+                new cl.agenciaproyecta.api.service.UrlImagenValidador(new cl.agenciaproyecta.api.config.AlmacenamientoProperties()));
     }
 
     private static Authentication sesion(String correo, String rol) {

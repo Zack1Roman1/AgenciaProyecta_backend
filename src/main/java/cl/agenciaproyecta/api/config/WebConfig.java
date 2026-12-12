@@ -13,8 +13,14 @@ public class WebConfig implements WebMvcConfigurer {
     @Value("${app.uploads.directorio}")
     private String directorio;
 
+    @Value("${uploads.proveedor:local}")
+    private String proveedor;
+
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
+        if (!"local".equals(proveedor)) {
+            return; // con bucket, /uploads/** lo sirve UploadsBucketController (o el propio bucket)
+        }
         registry.addResourceHandler("/uploads/**")
                 .addResourceLocations(Paths.get(directorio).toAbsolutePath().toUri().toString());
     }

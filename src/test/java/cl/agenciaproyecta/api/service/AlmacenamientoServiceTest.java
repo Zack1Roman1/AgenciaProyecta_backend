@@ -23,11 +23,11 @@ class AlmacenamientoServiceTest {
     @TempDir
     Path carpeta;
 
-    private AlmacenamientoService service;
+    private AlmacenamientoLocal service;
 
     @BeforeEach
     void crearService() {
-        service = new AlmacenamientoService(carpeta.toString());
+        service = new AlmacenamientoLocal(carpeta.toString());
     }
 
     private static byte[] webp() {

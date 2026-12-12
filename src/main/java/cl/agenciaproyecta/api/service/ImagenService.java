@@ -3,6 +3,7 @@ package cl.agenciaproyecta.api.service;
 import cl.agenciaproyecta.api.dto.DuenoResponse;
 import cl.agenciaproyecta.api.dto.ImagenResponse;
 import cl.agenciaproyecta.api.dto.ImagenResumen;
+import cl.agenciaproyecta.api.dto.ImagenUrlRequest;
 import cl.agenciaproyecta.api.dto.PageResponse;
 import cl.agenciaproyecta.api.dto.TipoDueno;
 import cl.agenciaproyecta.api.entity.Blog;
@@ -46,6 +47,7 @@ public class ImagenService {
     private final PerfumeRepository perfumeRepository;
     private final PerfumeImagenRepository perfumeImagenRepository;
     private final AlmacenamientoService almacenamiento;
+    private final UrlImagenValidador urlImagenValidador;
 
     @Transactional(readOnly = true)
     public PageResponse<ImagenResponse> listar(Pageable pageable) {
@@ -98,6 +100,26 @@ public class ImagenService {
             almacenamiento.eliminar(ruta);
             throw e;
         }
+    }
+
+    /**
+     * Registra una imagen por URL externa (https). No se descarga: solo se guarda la referencia en
+     * imagen.ruta. Si la URL ya estaba registrada se devuelve esa misma imagen.
+     */
+    @Transactional
+    public ImagenResponse registrarUrl(ImagenUrlRequest request) {
+        String url = urlImagenValidador.validar(request.url());
+        String alt = request.alt() == null || request.alt().isBlank() ? null : request.alt().trim();
+        Imagen existente = imagenRepository.findByRuta(url).orElse(null);
+        if (existente != null) {
+            return toResponse(existente);
+        }
+        Imagen imagen = new Imagen();
+        imagen.setRuta(url);
+        imagen.setAlt(alt);
+        imagen = imagenRepository.saveAndFlush(imagen);
+        log.info("Imagen {} registrada por URL externa", imagen.getId());
+        return toResponse(imagen, List.of());
     }
 
     @Transactional
@@ -238,8 +260,8 @@ public class ImagenService {
 
     /** El archivo se borra solo si la base confirmó el cambio; si no, se perdería una imagen que sigue en uso. */
     private void eliminarArchivoTrasCommit(String ruta) {
-        if (ruta == null || !ruta.startsWith("/uploads/")) {
-            return; // Ruta externa: no hay archivo local que borrar
+        if (ruta == null || !(ruta.startsWith("/uploads/") || almacenamiento.esPropia(ruta))) {
+            return; // URL externa: nunca se intenta borrar lo que no es nuestro
         }
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
