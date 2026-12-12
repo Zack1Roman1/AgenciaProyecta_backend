@@ -1,4 +1,4 @@
--- V10: datos del catálogo (tarea 4.5 del PROMPT 1).
+-- V14: datos del catálogo (tarea 4.5 del PROMPT 1).
 -- Deja cada uno de los 104 perfumes del seed como UNA sola presentación de 100 ml, con los valores
 -- de web/src/data/generado/perfumes.js (precio, stock, oferta, destacado, novedad, vistas) y activo.
 --

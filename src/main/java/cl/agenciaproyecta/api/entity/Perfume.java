@@ -2,8 +2,6 @@ package cl.agenciaproyecta.api.entity;
 
 import jakarta.persistence.*;
 import org.hibernate.annotations.BatchSize;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -57,7 +55,6 @@ public class Perfume {
     private BigDecimal precio;
 
     /** 0..90. La columna es TINYINT (V7): se declara el tipo JDBC para que ddl-auto=validate coincida. */
-    @JdbcTypeCode(SqlTypes.TINYINT)
     @Column(name = "descuento", nullable = false)
     private Integer descuento = 0;
 
