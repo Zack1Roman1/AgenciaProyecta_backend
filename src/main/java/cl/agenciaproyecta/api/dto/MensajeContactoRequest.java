@@ -16,6 +16,9 @@ public record MensajeContactoRequest(
         @Size(max = 250, message = "El correo no puede superar los 250 caracteres")
         String correo,
 
+        @Size(max = 150, message = "El asunto no puede superar los 150 caracteres")
+        String asunto,
+
         @NotBlank(message = "El comentario es obligatorio")
         @Size(max = 500, message = "El comentario no puede superar los 500 caracteres")
         String comentario

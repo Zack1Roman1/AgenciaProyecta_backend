@@ -27,8 +27,15 @@ public class MensajeContacto {
     @Column(name = "correo", nullable = false, length = 250)
     private String correo;
 
+    @Column(name = "asunto", length = 150)
+    private String asunto;
+
     @Column(name = "comentario", nullable = false, length = 500)
     private String comentario;
+
+    /** El administrador lo marca al leerlo en el panel. */
+    @Column(name = "leido", nullable = false)
+    private Boolean leido = false;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)

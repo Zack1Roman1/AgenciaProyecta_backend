@@ -51,8 +51,8 @@ class MensajeContactoControllerTest {
             """;
 
     private static MensajeContactoResponse respuesta() {
-        return new MensajeContactoResponse(1L, "Ana", "ana@correo.cl",
-                "Hola, quiero más información", LocalDateTime.of(2026, 11, 3, 12, 0));
+        return new MensajeContactoResponse(1L, "Ana", "ana@correo.cl", null,
+                "Hola, quiero más información", false, LocalDateTime.of(2026, 11, 3, 12, 0));
     }
 
     @Test

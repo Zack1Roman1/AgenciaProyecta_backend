@@ -28,6 +28,8 @@ public class MensajeContactoService {
         mensaje.setNombre(mensaje.getNombre().trim());
         mensaje.setCorreo(mensaje.getCorreo().trim());
         mensaje.setComentario(mensaje.getComentario().trim());
+        mensaje.setAsunto(mensaje.getAsunto() == null || mensaje.getAsunto().isBlank() ? null : mensaje.getAsunto().trim());
+        mensaje.setLeido(false);
 
         MensajeContacto guardado = mensajeContactoRepository.save(mensaje);
         log.info("Mensaje de contacto {} recibido", guardado.getId());
@@ -35,8 +37,10 @@ public class MensajeContactoService {
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<MensajeContactoResponse> listar(Pageable pageable) {
-        Page<MensajeContacto> pagina = mensajeContactoRepository.findAll(pageable);
+    public PageResponse<MensajeContactoResponse> listar(Boolean leido, Pageable pageable) {
+        Page<MensajeContacto> pagina = leido == null
+                ? mensajeContactoRepository.findAll(pageable)
+                : mensajeContactoRepository.findByLeido(leido, pageable);
         return PageResponse.de(pagina.map(mensajeContactoMapper::toResponse));
     }
 
@@ -45,5 +49,22 @@ public class MensajeContactoService {
         MensajeContacto mensaje = mensajeContactoRepository.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Mensaje de contacto", id));
         return mensajeContactoMapper.toResponse(mensaje);
+    }
+
+    @Transactional
+    public MensajeContactoResponse marcarLeido(Long id, boolean leido) {
+        MensajeContacto mensaje = mensajeContactoRepository.findById(id)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Mensaje de contacto", id));
+        mensaje.setLeido(leido);
+        return mensajeContactoMapper.toResponse(mensajeContactoRepository.save(mensaje));
+    }
+
+    @Transactional
+    public void eliminar(Long id) {
+        if (!mensajeContactoRepository.existsById(id)) {
+            throw new RecursoNoEncontradoException("Mensaje de contacto", id);
+        }
+        mensajeContactoRepository.deleteById(id);
+        log.info("Mensaje de contacto {} eliminado", id);
     }
 }

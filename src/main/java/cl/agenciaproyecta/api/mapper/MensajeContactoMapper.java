@@ -13,5 +13,6 @@ public interface MensajeContactoMapper {
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "leido", ignore = true)
     MensajeContacto toEntity(MensajeContactoRequest request);
 }

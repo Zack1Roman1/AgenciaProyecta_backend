@@ -56,7 +56,7 @@ class MensajeContactoServiceTest {
         });
 
         MensajeContactoResponse respuesta = service.crear(
-                new MensajeContactoRequest("  Ana ", " ana@correo.cl ", " Hola "));
+                new MensajeContactoRequest("  Ana ", " ana@correo.cl ", null, " Hola "));
 
         ArgumentCaptor<MensajeContacto> captor = ArgumentCaptor.forClass(MensajeContacto.class);
         verify(mensajeContactoRepository).save(captor.capture());

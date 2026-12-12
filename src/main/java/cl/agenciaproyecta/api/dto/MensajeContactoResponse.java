@@ -6,7 +6,9 @@ public record MensajeContactoResponse(
         Long id,
         String nombre,
         String correo,
+        String asunto,
         String comentario,
+        Boolean leido,
         LocalDateTime createdAt
 ) {
 }
