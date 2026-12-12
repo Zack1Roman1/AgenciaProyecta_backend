@@ -98,19 +98,13 @@ class ImagenControllerTest {
     }
 
     @Test
-    void subirImagenSinDuenoComoVendedorDevuelve201() throws Exception {
-        when(imagenService.subir(any(MultipartFile.class), eq("general")))
-                .thenReturn(new ImagenResponse(8L, "/uploads/general/b.png", null, List.of()));
-
+    void subirImagenSinDuenoComoVendedorDevuelve403() throws Exception {
         MockMultipartFile archivo = new MockMultipartFile("archivo", "b.png",
                 "image/png", new byte[]{1});
 
         mockMvc.perform(multipart("/api/v1/imagenes").file(archivo)
                         .with(user("vendedor@correo.cl").roles("VENDEDOR")))
-                .andExpect(status().isCreated())
-                .andExpect(header().string("Location", org.hamcrest.Matchers.endsWith("/api/v1/imagenes/8")))
-                .andExpect(jsonPath("$.id").value(8))
-                .andExpect(jsonPath("$.duenos").isEmpty());
+                .andExpect(status().isForbidden());
     }
 
     @Test

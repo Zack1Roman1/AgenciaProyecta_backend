@@ -55,12 +55,13 @@ class PedidoControllerTest {
             """;
 
     @Test
-    void crearPedidoEsPublicoYDevuelve201ConLocation() throws Exception {
+    void crearPedidoComoClienteDevuelve201ConLocation() throws Exception {
         when(pedidoService.crear(any(PedidoRequest.class), any())).thenReturn(new PedidoCreadoResponse(
                 10L, EstadoPedido.pendiente, new BigDecimal("39980.00"), BigDecimal.ZERO,
                 new BigDecimal("39980.00"), "ana@correo.cl", LocalDateTime.of(2026, 12, 7, 12, 0)));
 
-        mockMvc.perform(post("/api/v1/pedidos").contentType(MediaType.APPLICATION_JSON).content(JSON_PEDIDO))
+        mockMvc.perform(post("/api/v1/pedidos").contentType(MediaType.APPLICATION_JSON).content(JSON_PEDIDO)
+                        .with(user("cliente@correo.cl").roles("CLIENTE")))
                 .andExpect(status().isCreated())
                 .andExpect(header().string("Location", "http://localhost/api/v1/pedidos/10"))
                 .andExpect(jsonPath("$.id").value(10))
@@ -71,7 +72,8 @@ class PedidoControllerTest {
     @Test
     void crearPedidoValidaElCorreoDeContacto() throws Exception {
         mockMvc.perform(post("/api/v1/pedidos").contentType(MediaType.APPLICATION_JSON)
-                        .content(JSON_PEDIDO.replace("ana@correo.cl", "sin-arroba")))
+                        .content(JSON_PEDIDO.replace("ana@correo.cl", "sin-arroba"))
+                        .with(user("cliente@correo.cl").roles("CLIENTE")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detalles.correoContacto").exists());
     }
@@ -90,14 +92,9 @@ class PedidoControllerTest {
     }
 
     @Test
-    void vendedorReenviaLaBoleta() throws Exception {
-        when(pedidoService.reenviarBoleta(10L)).thenReturn(
-                new BoletaEnviadaResponse(10L, "ana@correo.cl", "Boleta enviada a ana@correo.cl"));
-
+    void vendedorNoPuedeReenviarBoleta() throws Exception {
         mockMvc.perform(post("/api/v1/pedidos/10/boleta")
                         .with(user("vendedor@correo.cl").roles("VENDEDOR")))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.pedidoId").value(10))
-                .andExpect(jsonPath("$.correo").value("ana@correo.cl"));
+                .andExpect(status().isForbidden());
     }
 }

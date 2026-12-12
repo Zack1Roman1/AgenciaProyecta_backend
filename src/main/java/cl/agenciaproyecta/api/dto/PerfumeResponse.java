@@ -1,23 +1,34 @@
 package cl.agenciaproyecta.api.dto;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 public record PerfumeResponse(
         Long id,
-        String nombre,
         String slug,
+        String codigo,
+        String nombre,
+        String descripcion,
         Long marcaId,
         String marcaNombre,
         Long categoriaId,
         String categoriaNombre,
-        String descripcion,
+        String genero,
+        String familia,
+        List<String> descriptores,
+        List<String> notas,
         Integer ml,
-        String codigo,
         BigDecimal precio,
+        Integer descuento,
+        BigDecimal precioOferta,
         String moneda,
         Integer stock,
         Integer stockCritico,
+        Boolean critico,
         String temporada,
+        Boolean destacado,
+        Boolean novedad,
+        Integer vistas,
         Boolean activo,
         ImagenResumen imagenPrincipal
 ) {

@@ -109,10 +109,9 @@ class GestionSeguridadTest {
     }
 
     @Test
-    void vendedorBorraSuBlogYRecibe204() throws Exception {
+    void vendedorNoPuedeBorrarBlog() throws Exception {
         mockMvc.perform(delete("/api/v1/blogs/1").with(user("ana@correo.cl").roles("VENDEDOR")))
-                .andExpect(status().isNoContent());
-        verify(blogService).eliminar(org.mockito.ArgumentMatchers.eq(1L), any());
+                .andExpect(status().isForbidden());
     }
 
     @Test
@@ -129,16 +128,14 @@ class GestionSeguridadTest {
     }
 
     @Test
-    void vendedorDesactivaYActivaBlogs() throws Exception {
+    void vendedorNoPuedeDesactivarNiActivarBlogs() throws Exception {
         mockMvc.perform(patch("/api/v1/blogs/1/desactivar").with(user("ana@correo.cl").roles("VENDEDOR")))
-                .andExpect(status().isOk());
-        mockMvc.perform(patch("/api/v1/blogs/1/activar").with(user("ana@correo.cl").roles("VENDEDOR")))
-                .andExpect(status().isOk());
+                .andExpect(status().isForbidden());
     }
 
     @Test
     void actualizarBlogValidaElCuerpo() throws Exception {
-        mockMvc.perform(put("/api/v1/blogs/1").with(user("ana@correo.cl").roles("VENDEDOR"))
+        mockMvc.perform(put("/api/v1/blogs/1").with(user("admin@correo.cl").roles("ADMINISTRADOR"))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"titulo\": \"\", \"contenido\": \"x\"}"))
                 .andExpect(status().isBadRequest());
     }
@@ -177,10 +174,9 @@ class GestionSeguridadTest {
     }
 
     @Test
-    void vendedorBorraUnaImagenLibreYRecibe204() throws Exception {
+    void vendedorNoPuedeBorrarImagen() throws Exception {
         mockMvc.perform(delete("/api/v1/imagenes/7").with(user("ana@correo.cl").roles("VENDEDOR")))
-                .andExpect(status().isNoContent());
-        verify(imagenService).eliminar(7L);
+                .andExpect(status().isForbidden());
     }
 
     @Test
@@ -191,7 +187,7 @@ class GestionSeguridadTest {
 
     @Test
     void tipoDeDuenoInvalidoDevuelve400() throws Exception {
-        mockMvc.perform(delete("/api/v1/imagenes/7/duenos/MARCIANO/1").with(user("ana@correo.cl").roles("VENDEDOR")))
+        mockMvc.perform(delete("/api/v1/imagenes/7/duenos/MARCIANO/1").with(user("admin@correo.cl").roles("ADMINISTRADOR")))
                 .andExpect(status().isBadRequest());
     }
 }

@@ -1,15 +1,6 @@
 package cl.agenciaproyecta.api.entity;
 
-import jakarta.persistence.CascadeType;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.OneToMany;
-import jakarta.persistence.OrderBy;
-import jakarta.persistence.Table;
-import jakarta.persistence.Version;
+import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -17,12 +8,13 @@ import lombok.Setter;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Unidad vendible del catálogo: cada fila es una presentación con su propio
- * ml, SKU, precio y stock. La marca y la categoría se guardan como FK simples
- * porque el checkout no necesita cargar sus entidades.
+ * ml, SKU, precio y stock.
  */
 @Entity
 @Table(name = "perfume")
@@ -61,6 +53,12 @@ public class Perfume {
     @Column(name = "precio", precision = 12, scale = 2)
     private BigDecimal precio;
 
+    @Column(name = "descuento", nullable = false)
+    private Integer descuento = 0;
+
+    @Column(name = "precio_oferta", precision = 12, scale = 2)
+    private BigDecimal precioOferta;
+
     @Column(name = "moneda", nullable = false, length = 3)
     private String moneda = "CLP";
 
@@ -68,10 +66,19 @@ public class Perfume {
     private Integer stock = 0;
 
     @Column(name = "stock_critico", nullable = false)
-    private Integer stockCritico = 0;
+    private Integer stockCritico = 3;
 
     @Column(name = "temporada", length = 20)
     private String temporada;
+
+    @Column(name = "destacado", nullable = false)
+    private Boolean destacado = false;
+
+    @Column(name = "novedad", nullable = false)
+    private Boolean novedad = false;
+
+    @Column(name = "vistas", nullable = false)
+    private Integer vistas = 0;
 
     @Column(name = "activo", nullable = false)
     private Boolean activo = true;
@@ -86,4 +93,16 @@ public class Perfume {
     @OneToMany(mappedBy = "perfume", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("orden ASC, id ASC")
     private List<PerfumeImagen> imagenes = new ArrayList<>();
+
+    @ManyToMany
+    @JoinTable(name = "perfume_etiqueta",
+            joinColumns = @JoinColumn(name = "perfume_id"),
+            inverseJoinColumns = @JoinColumn(name = "etiqueta_id"))
+    private Set<Etiqueta> etiquetas = new HashSet<>();
+
+    @ManyToMany
+    @JoinTable(name = "perfume_nota",
+            joinColumns = @JoinColumn(name = "perfume_id"),
+            inverseJoinColumns = @JoinColumn(name = "nota_id"))
+    private Set<Nota> notas = new HashSet<>();
 }

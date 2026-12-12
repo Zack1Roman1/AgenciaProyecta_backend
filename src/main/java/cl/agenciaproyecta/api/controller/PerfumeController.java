@@ -52,6 +52,19 @@ public class PerfumeController {
         return perfumeService.listarPublico(q, categoriaId, marcaId, minPrecio, maxPrecio, pageable);
     }
 
+    @GetMapping("/slug/{slug}")
+    @Operation(summary = "Ver un perfume activo por slug (público)")
+    public PerfumeResponse buscarPorSlug(@PathVariable String slug) {
+        return perfumeService.buscarPublicoPorSlug(slug);
+    }
+
+    @PostMapping("/slug/{slug}/vista")
+    @Operation(summary = "Registrar vista de un perfume (público)")
+    public ResponseEntity<Void> registrarVista(@PathVariable String slug) {
+        perfumeService.registrarVista(slug);
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping("/{id}")
     @Operation(summary = "Ver un perfume activo (público)")
     public PerfumeResponse buscar(@PathVariable Long id) {
@@ -70,6 +83,12 @@ public class PerfumeController {
         return perfumeService.listarGestion(q, categoriaId, marcaId, minPrecio, maxPrecio, soloCriticos, pageable);
     }
 
+    @GetMapping("/gestion/slug/{slug}")
+    @Operation(summary = "Ver un perfume por slug para gestión (ADMINISTRADOR o VENDEDOR)")
+    public PerfumeResponse buscarGestionPorSlug(@PathVariable String slug) {
+        return perfumeService.buscarGestionPorSlug(slug);
+    }
+
     @GetMapping("/gestion/{id}")
     @Operation(summary = "Ver un perfume para gestión (ADMINISTRADOR o VENDEDOR)")
     public PerfumeResponse buscarGestion(@PathVariable Long id) {
@@ -77,7 +96,7 @@ public class PerfumeController {
     }
 
     @PostMapping
-    @Operation(summary = "Crear un perfume (ADMINISTRADOR o VENDEDOR)")
+    @Operation(summary = "Crear un perfume (ADMINISTRADOR)")
     public ResponseEntity<PerfumeResponse> crear(@Valid @RequestBody PerfumeRequest request) {
         PerfumeResponse creado = perfumeService.crear(request);
         URI ubicacion = ServletUriComponentsBuilder.fromCurrentRequest()
@@ -88,25 +107,25 @@ public class PerfumeController {
     }
 
     @PutMapping("/{id}")
-    @Operation(summary = "Actualizar un perfume (ADMINISTRADOR o VENDEDOR)")
+    @Operation(summary = "Actualizar un perfume (ADMINISTRADOR)")
     public PerfumeResponse actualizar(@PathVariable Long id, @Valid @RequestBody PerfumeRequest request) {
         return perfumeService.actualizar(id, request);
     }
 
     @PatchMapping("/{id}/activar")
-    @Operation(summary = "Activar un perfume (ADMINISTRADOR o VENDEDOR)")
+    @Operation(summary = "Activar un perfume (ADMINISTRADOR)")
     public PerfumeResponse activar(@PathVariable Long id) {
         return perfumeService.cambiarEstado(id, true);
     }
 
     @PatchMapping("/{id}/desactivar")
-    @Operation(summary = "Desactivar un perfume (ADMINISTRADOR o VENDEDOR)")
+    @Operation(summary = "Desactivar un perfume (ADMINISTRADOR)")
     public PerfumeResponse desactivar(@PathVariable Long id) {
         return perfumeService.cambiarEstado(id, false);
     }
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "Eliminar un perfume (borrado lógico) (ADMINISTRADOR o VENDEDOR)")
+    @Operation(summary = "Eliminar un perfume (borrado lógico) (ADMINISTRADOR)")
     public ResponseEntity<Void> eliminar(@PathVariable Long id) {
         perfumeService.eliminar(id);
         return ResponseEntity.noContent().build();
@@ -132,7 +151,7 @@ public class PerfumeController {
     }
 
     @PostMapping(value = "/{id}/imagenes", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @Operation(summary = "Subir imagen y agregarla al perfume (ADMINISTRADOR o VENDEDOR)")
+    @Operation(summary = "Subir imagen y agregarla al perfume (ADMINISTRADOR)")
     public ResponseEntity<ImagenResponse> subirImagen(@PathVariable Long id,
                                                       @RequestParam("archivo") MultipartFile archivo,
                                                       Authentication autenticacion) {
@@ -143,21 +162,21 @@ public class PerfumeController {
     }
 
     @PostMapping("/{id}/imagenes/{idImagen}")
-    @Operation(summary = "Agregar imagen existente al perfume (ADMINISTRADOR o VENDEDOR)")
+    @Operation(summary = "Agregar imagen existente al perfume (ADMINISTRADOR)")
     public ImagenResponse agregarImagenExistente(@PathVariable Long id, @PathVariable Long idImagen,
                                                  Authentication autenticacion) {
         return imagenService.agregarExistenteAPerfume(id, idImagen, autenticacion);
     }
 
     @PutMapping("/{id}/imagen-principal/{idImagen}")
-    @Operation(summary = "Cambiar portada del perfume (ADMINISTRADOR o VENDEDOR)")
+    @Operation(summary = "Cambiar portada del perfume (ADMINISTRADOR)")
     public ImagenResponse cambiarPortada(@PathVariable Long id, @PathVariable Long idImagen,
                                          Authentication autenticacion) {
         return imagenService.asignarPortadaPerfume(id, idImagen, autenticacion);
     }
 
     @DeleteMapping("/{id}/imagenes/{idImagen}")
-    @Operation(summary = "Quitar imagen de un perfume (ADMINISTRADOR o VENDEDOR)")
+    @Operation(summary = "Quitar imagen de un perfume (ADMINISTRADOR)")
     public ImagenResponse quitarImagen(@PathVariable Long id, @PathVariable Long idImagen,
                                        Authentication autenticacion) {
         return imagenService.desacoplarDePerfume(id, idImagen, autenticacion);

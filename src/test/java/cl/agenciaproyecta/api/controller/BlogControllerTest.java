@@ -211,17 +211,12 @@ class BlogControllerTest {
     }
 
     @Test
-    void subirImagenComoVendedorDevuelve201() throws Exception {
-        when(imagenService.subirYAgregarABlog(eq(1L), any(MultipartFile.class), any()))
-                .thenReturn(respuestaImagen());
-
+    void subirImagenComoVendedorDevuelve403() throws Exception {
         MockMultipartFile archivo = new MockMultipartFile("archivo", "a.jpg",
                 "image/jpeg", new byte[]{1});
 
         mockMvc.perform(multipart("/api/v1/blogs/1/imagenes").file(archivo).with(vendedor()))
-                .andExpect(status().isCreated())
-                .andExpect(header().string("Location", "http://localhost/api/v1/blogs/1/imagenes/7"))
-                .andExpect(jsonPath("$.ruta").value("/uploads/blog/a.jpg"));
+                .andExpect(status().isForbidden());
     }
 
     @Test
@@ -234,23 +229,14 @@ class BlogControllerTest {
     }
 
     @Test
-    void agregarImagenExistenteDevuelve201() throws Exception {
-        when(imagenService.agregarExistenteABlog(eq(1L), eq(7L), any()))
-                .thenReturn(respuestaImagen());
-
+    void agregarImagenExistenteComoVendedorDevuelve403() throws Exception {
         mockMvc.perform(post("/api/v1/blogs/1/imagenes/7").with(vendedor()))
-                .andExpect(status().isCreated())
-                .andExpect(header().string("Location", "http://localhost/api/v1/blogs/1/imagenes"))
-                .andExpect(jsonPath("$.id").value(7));
+                .andExpect(status().isForbidden());
     }
 
     @Test
-    void cambiarPortadaDevuelve200() throws Exception {
-        when(blogService.asignarImagenPrincipal(eq(1L), eq(7L), any()))
-                .thenReturn(respuestaBlog());
-
+    void cambiarPortadaComoVendedorDevuelve403() throws Exception {
         mockMvc.perform(put("/api/v1/blogs/1/imagen-principal/7").with(vendedor()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.imagenPrincipal.id").value(7));
+                .andExpect(status().isForbidden());
     }
 }

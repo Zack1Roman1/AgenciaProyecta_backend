@@ -68,30 +68,33 @@ public class SecurityConfig {
 
                         // Públicos: datos maestros para formularios
                         .requestMatchers(HttpMethod.GET, "/api/v1/regiones/**", "/api/v1/comunas/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/etiquetas", "/api/v1/etiquetas/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/notas", "/api/v1/notas/**").permitAll()
+
+                        // Catálogo: lectura pública / gestión lectura; escrituras solo ADMIN (4.8)
                         .requestMatchers(HttpMethod.GET, "/api/v1/categorias/gestion", "/api/v1/categorias/gestion/**").hasAnyRole(ROL_ADMINISTRADOR, ROL_VENDEDOR)
                         .requestMatchers(HttpMethod.GET, "/api/v1/marcas/gestion", "/api/v1/marcas/gestion/**").hasAnyRole(ROL_ADMINISTRADOR, ROL_VENDEDOR)
                         .requestMatchers(HttpMethod.GET, "/api/v1/categorias", "/api/v1/categorias/*").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/marcas", "/api/v1/marcas/*").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/v1/categorias/**").hasAnyRole(ROL_ADMINISTRADOR, ROL_VENDEDOR)
-                        .requestMatchers(HttpMethod.PUT, "/api/v1/categorias/**").hasAnyRole(ROL_ADMINISTRADOR, ROL_VENDEDOR)
-                        .requestMatchers(HttpMethod.DELETE, "/api/v1/categorias/**").hasAnyRole(ROL_ADMINISTRADOR, ROL_VENDEDOR)
-                        .requestMatchers(HttpMethod.POST, "/api/v1/marcas/**").hasAnyRole(ROL_ADMINISTRADOR, ROL_VENDEDOR)
-                        .requestMatchers(HttpMethod.PUT, "/api/v1/marcas/**").hasAnyRole(ROL_ADMINISTRADOR, ROL_VENDEDOR)
-                        .requestMatchers(HttpMethod.DELETE, "/api/v1/marcas/**").hasAnyRole(ROL_ADMINISTRADOR, ROL_VENDEDOR)
+                        .requestMatchers(HttpMethod.POST, "/api/v1/categorias/**").hasRole(ROL_ADMINISTRADOR)
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/categorias/**").hasRole(ROL_ADMINISTRADOR)
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/categorias/**").hasRole(ROL_ADMINISTRADOR)
+                        .requestMatchers(HttpMethod.POST, "/api/v1/marcas/**").hasRole(ROL_ADMINISTRADOR)
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/marcas/**").hasRole(ROL_ADMINISTRADOR)
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/marcas/**").hasRole(ROL_ADMINISTRADOR)
 
                         // Vincular Google exige haber iniciado sesión con contraseña
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/google/vincular").authenticated()
 
-                        // Checkout público (invitados y clientes); asociar el usuario lo decide el servicio
-                        .requestMatchers(HttpMethod.POST, "/api/v1/pedidos", "/api/v1/pedidos/cotizar").permitAll()
+                        // Checkout: autenticado como CLIENTE (4.9)
+                        .requestMatchers(HttpMethod.POST, "/api/v1/pedidos", "/api/v1/pedidos/cotizar").hasRole(ROL_CLIENTE)
 
-                        // Pedidos: cliente ve los suyos; personal gestiona y consulta
+                        // Pedidos: cliente ve los suyos; personal consulta; admin gestiona estado/boleta
                         .requestMatchers(HttpMethod.GET, "/api/v1/pedidos/mios").hasRole(ROL_CLIENTE)
                         .requestMatchers(HttpMethod.GET, "/api/v1/pedidos").hasAnyRole(ROL_ADMINISTRADOR, ROL_VENDEDOR)
                         .requestMatchers(HttpMethod.GET, "/api/v1/pedidos/*").authenticated()
-                        .requestMatchers(HttpMethod.PATCH, "/api/v1/pedidos/*/estado").hasAnyRole(ROL_ADMINISTRADOR, ROL_VENDEDOR)
-                        .requestMatchers(HttpMethod.POST, "/api/v1/pedidos/*/boleta")
-                        .hasAnyRole(ROL_ADMINISTRADOR, ROL_VENDEDOR)
+                        .requestMatchers(HttpMethod.PATCH, "/api/v1/pedidos/*/estado").hasRole(ROL_ADMINISTRADOR)
+                        .requestMatchers(HttpMethod.POST, "/api/v1/pedidos/*/boleta").hasRole(ROL_ADMINISTRADOR)
                         .requestMatchers("/api/v1/pedidos/**").hasAnyRole(ROL_ADMINISTRADOR, ROL_VENDEDOR)
 
                         // Pagos: preferencia, simulador y webhook son públicos (el webhook valida firma;
@@ -107,7 +110,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/pagos/mios").hasRole(ROL_CLIENTE)
                         .requestMatchers(HttpMethod.POST, "/api/v1/pagos/*/reembolso").hasRole(ROL_ADMINISTRADOR)
 
-                        // Contacto: cualquier persona puede enviar; solo el administrador lee
+                        // Contacto: cualquier persona puede enviar; solo el administrador gestiona
                         .requestMatchers(HttpMethod.POST, "/api/v1/contactos").permitAll()
                         .requestMatchers("/api/v1/contactos/**").hasRole(ROL_ADMINISTRADOR)
 
@@ -115,60 +118,46 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/usuarios/me").authenticated()
                         .requestMatchers(HttpMethod.PUT, "/api/v1/usuarios/me").authenticated()
                         .requestMatchers(HttpMethod.PATCH, "/api/v1/usuarios/me/password").authenticated()
-
-                        // Un cliente solo puede desactivar su cuenta, no borrarla: sus compras se resguardan
-                        // (ANTES de /api/v1/usuarios/{id}; DELETE /me cae en la regla de administrador)
                         .requestMatchers(HttpMethod.PATCH, "/api/v1/usuarios/me/desactivar").hasRole(ROL_CLIENTE)
 
-                        // Listado para los paneles: personal (admin y vendedor), solo lectura
-                        // (ANTES de /api/v1/usuarios/**, que es solo administrador)
-                        .requestMatchers(HttpMethod.GET, "/api/v1/usuarios")
-                        .hasAnyRole(ROL_ADMINISTRADOR, ROL_VENDEDOR)
-
-                        // El resto de /api/v1/usuarios (incluye desactivar y borrar vendedores): solo administrador
+                        // Usuarios: solo administrador (4.8)
                         .requestMatchers("/api/v1/usuarios/**").hasRole(ROL_ADMINISTRADOR)
 
-                        // Gestión de blogs (incluye desactivados y datos del autor): ANTES de la lectura pública
+                        // Blogs: lectura pública limitada; gestión lectura admin/vendedor; escrituras admin
                         .requestMatchers(HttpMethod.GET, "/api/v1/blogs/gestion/**")
                         .hasAnyRole(ROL_ADMINISTRADOR, ROL_VENDEDOR)
-
-                        // Lectura pública solo de las rutas necesarias (no todo /api/v1/blogs/**)
                         .requestMatchers(HttpMethod.GET,
                                 "/api/v1/blogs",
                                 "/api/v1/blogs/*",
                                 "/api/v1/blogs/*/imagen",
                                 "/api/v1/blogs/*/imagenes").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/blogs/**").hasRole(ROL_ADMINISTRADOR)
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/blogs/**").hasRole(ROL_ADMINISTRADOR)
+                        .requestMatchers(HttpMethod.PATCH, "/api/v1/blogs/**").hasRole(ROL_ADMINISTRADOR)
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/blogs/**").hasRole(ROL_ADMINISTRADOR)
 
-                        // Los metadatos de imágenes ya no son públicos; /uploads/** sí, para los <img>
+                        // Imágenes: metadatos para personal; archivos públicos; escrituras admin
                         .requestMatchers(HttpMethod.GET, "/api/v1/imagenes/**")
                         .hasAnyRole(ROL_ADMINISTRADOR, ROL_VENDEDOR)
                         .requestMatchers(HttpMethod.GET, "/uploads/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/imagenes/**").hasRole(ROL_ADMINISTRADOR)
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/imagenes/**").hasRole(ROL_ADMINISTRADOR)
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/imagenes/**").hasRole(ROL_ADMINISTRADOR)
 
-                        // Crear blogs, subir imágenes y cambiar portadas: administrador o vendedor
-                        .requestMatchers(HttpMethod.POST, "/api/v1/blogs/**").hasAnyRole(ROL_ADMINISTRADOR, ROL_VENDEDOR)
-                        .requestMatchers(HttpMethod.PUT, "/api/v1/blogs/**").hasAnyRole(ROL_ADMINISTRADOR, ROL_VENDEDOR)
-                        // Activar/desactivar y borrar blogs, o quitarles imágenes (el servicio exige además ser personal)
-                        .requestMatchers(HttpMethod.PATCH, "/api/v1/blogs/**").hasAnyRole(ROL_ADMINISTRADOR, ROL_VENDEDOR)
-                        .requestMatchers(HttpMethod.DELETE, "/api/v1/blogs/**").hasAnyRole(ROL_ADMINISTRADOR, ROL_VENDEDOR)
+                        // Dashboard: solo administrador (4.8)
+                        .requestMatchers(HttpMethod.GET, "/api/v1/dashboard/**").hasRole(ROL_ADMINISTRADOR)
 
-                        // Administrador y vendedor: subir, reemplazar, desacoplar y borrar imágenes
-                        .requestMatchers(HttpMethod.POST, "/api/v1/imagenes/**").hasAnyRole(ROL_ADMINISTRADOR, ROL_VENDEDOR)
-                        .requestMatchers(HttpMethod.PUT, "/api/v1/imagenes/**").hasAnyRole(ROL_ADMINISTRADOR, ROL_VENDEDOR)
-                        .requestMatchers(HttpMethod.DELETE, "/api/v1/imagenes/**").hasAnyRole(ROL_ADMINISTRADOR, ROL_VENDEDOR)
-
-                        // Dashboard admin/vendedor
-                        .requestMatchers(HttpMethod.GET, "/api/v1/dashboard/**").hasAnyRole(ROL_ADMINISTRADOR, ROL_VENDEDOR)
-
-                        // Catálogo de perfumes: lectura pública; gestión y escritura solo personal
+                        // Catálogo de perfumes: lectura pública (incluye slug/vista); gestión lectura; escrituras admin
                         .requestMatchers(HttpMethod.GET, "/api/v1/perfumes/gestion/**")
                         .hasAnyRole(ROL_ADMINISTRADOR, ROL_VENDEDOR)
-                        .requestMatchers(HttpMethod.GET, "/api/v1/perfumes", "/api/v1/perfumes/*").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/v1/perfumes/**").hasAnyRole(ROL_ADMINISTRADOR, ROL_VENDEDOR)
-                        .requestMatchers(HttpMethod.PUT, "/api/v1/perfumes/**").hasAnyRole(ROL_ADMINISTRADOR, ROL_VENDEDOR)
-                        .requestMatchers(HttpMethod.PATCH, "/api/v1/perfumes/**").hasAnyRole(ROL_ADMINISTRADOR, ROL_VENDEDOR)
-                        .requestMatchers(HttpMethod.DELETE, "/api/v1/perfumes/**").hasAnyRole(ROL_ADMINISTRADOR, ROL_VENDEDOR)
+                        .requestMatchers(HttpMethod.GET, "/api/v1/perfumes", "/api/v1/perfumes/*", "/api/v1/perfumes/slug/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/perfumes/slug/*/vista").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/perfumes/**").hasRole(ROL_ADMINISTRADOR)
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/perfumes/**").hasRole(ROL_ADMINISTRADOR)
+                        .requestMatchers(HttpMethod.PATCH, "/api/v1/perfumes/**").hasRole(ROL_ADMINISTRADOR)
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/perfumes/**").hasRole(ROL_ADMINISTRADOR)
 
-                        // Fail-closed: cualquier ruta nueva sin regla explícita queda denegada
+                        // Fail-closed
                         .anyRequest().denyAll()
                 )
                 .exceptionHandling(e -> e

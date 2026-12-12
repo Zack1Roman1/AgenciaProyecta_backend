@@ -144,12 +144,9 @@ class UsuarioControllerTest {
     }
 
     @Test
-    void listarTambienLoPuedeHacerVendedor() throws Exception {
-        when(usuarioService.listar(any(Pageable.class))).thenReturn(pagina());
-
+    void listarComoVendedorDevuelve403() throws Exception {
         mockMvc.perform(get("/api/v1/usuarios").with(vendedor()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.contenido[0].id").value(7));
+                .andExpect(status().isForbidden());
     }
 
     @Test
