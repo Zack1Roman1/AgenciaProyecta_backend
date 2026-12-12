@@ -1,6 +1,7 @@
 package cl.agenciaproyecta.api.dto;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 public record UsuarioResponse(
         Long id,
@@ -14,6 +15,9 @@ public record UsuarioResponse(
         Boolean activo,
         String rol,
         String comuna,
-        String region
+        String region,
+        Integer comunaId,
+        Integer regionId,
+        LocalDateTime creadoEn
 ) {
 }

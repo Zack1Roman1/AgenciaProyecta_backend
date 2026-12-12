@@ -43,13 +43,15 @@ class UsuarioServiceBajaTest {
     private PasswordEncoder passwordEncoder;
     @Mock
     private BlogRepository blogRepository;
+    @Mock
+    private cl.agenciaproyecta.api.repository.PedidoRepository pedidoRepository;
 
     private UsuarioService service;
 
     @BeforeEach
     void crearService() {
         service = new UsuarioService(usuarioRepository, rolRepository,
-                comunaRepository, passwordEncoder, new UsuarioMapperImpl(), blogRepository);
+                comunaRepository, passwordEncoder, new UsuarioMapperImpl(), blogRepository, pedidoRepository);
     }
 
     private static Usuario usuario(Long id, String correo, String rol) {
@@ -105,49 +107,68 @@ class UsuarioServiceBajaTest {
         when(usuarioRepository.findById(2L)).thenReturn(Optional.of(vendedor));
         when(usuarioRepository.save(vendedor)).thenReturn(vendedor);
 
-        UsuarioResponse r = service.desactivarVendedor(2L);
+        UsuarioResponse r = service.desactivar(2L, "adm@correo.cl");
 
         assertFalse(r.activo());
         assertEquals("VENDEDOR", r.rol());
     }
 
     @Test
-    void noSePuedeDesactivarAUnClienteNiAUnAdministradorPorLaRutaDeVendedores() {
-        when(usuarioRepository.findById(1L)).thenReturn(Optional.of(usuario(1L, "ana@correo.cl", "CLIENTE")));
+    void nadieSeDesactivaNiSeBorraASiMismo() {
         when(usuarioRepository.findById(3L)).thenReturn(Optional.of(usuario(3L, "adm@correo.cl", "ADMINISTRADOR")));
 
-        assertThrows(ReglaNegocioException.class, () -> service.desactivarVendedor(1L));
-        assertThrows(ReglaNegocioException.class, () -> service.eliminarVendedor(3L));
+        assertThrows(ReglaNegocioException.class, () -> service.desactivar(3L, "adm@correo.cl"));
+        assertThrows(ReglaNegocioException.class, () -> service.eliminar(3L, "adm@correo.cl"));
         verify(usuarioRepository, never()).save(any());
         verify(usuarioRepository, never()).delete(any());
     }
 
     @Test
-    void administradorBorraUnVendedorSinBlogs() {
+    void noSeDesactivaAlUltimoAdministradorActivo() {
+        when(usuarioRepository.findById(3L)).thenReturn(Optional.of(usuario(3L, "adm@correo.cl", "ADMINISTRADOR")));
+        when(usuarioRepository.countByRolNombreAndActivoTrue("ADMINISTRADOR")).thenReturn(1L);
+
+        assertThrows(ReglaNegocioException.class, () -> service.desactivar(3L, "otro@correo.cl"));
+        assertThrows(ReglaNegocioException.class, () -> service.eliminar(3L, "otro@correo.cl"));
+        verify(usuarioRepository, never()).save(any());
+    }
+
+    @Test
+    void administradorBorraUnUsuarioSinPedidosNiBlogs() {
         Usuario vendedor = usuario(2L, "luis@correo.cl", "VENDEDOR");
         when(usuarioRepository.findById(2L)).thenReturn(Optional.of(vendedor));
+        when(pedidoRepository.existsByUsuarioId(2L)).thenReturn(false);
         when(blogRepository.existsByUsuarioId(2L)).thenReturn(false);
 
-        service.eliminarVendedor(2L);
+        service.eliminar(2L, "adm@correo.cl");
 
         verify(usuarioRepository).delete(vendedor);
         verify(usuarioRepository).flush();
     }
 
     @Test
-    void noSeBorraUnVendedorConBlogs() {
+    void noSeBorraUnUsuarioConBlogs() {
         when(usuarioRepository.findById(2L)).thenReturn(Optional.of(usuario(2L, "luis@correo.cl", "VENDEDOR")));
         when(blogRepository.existsByUsuarioId(2L)).thenReturn(true);
 
-        assertThrows(ReglaNegocioException.class, () -> service.eliminarVendedor(2L));
+        assertThrows(ReglaNegocioException.class, () -> service.eliminar(2L, "adm@correo.cl"));
         verify(usuarioRepository, never()).delete(any());
     }
 
     @Test
-    void vendedorInexistenteDa404() {
+    void noSeBorraUnUsuarioConPedidos() {
+        when(usuarioRepository.findById(1L)).thenReturn(Optional.of(usuario(1L, "ana@correo.cl", "CLIENTE")));
+        when(pedidoRepository.existsByUsuarioId(1L)).thenReturn(true);
+
+        assertThrows(ReglaNegocioException.class, () -> service.eliminar(1L, "adm@correo.cl"));
+        verify(usuarioRepository, never()).delete(any());
+    }
+
+    @Test
+    void usuarioInexistenteDa404() {
         when(usuarioRepository.findById(99L)).thenReturn(Optional.empty());
 
-        assertThrows(RecursoNoEncontradoException.class, () -> service.eliminarVendedor(99L));
-        assertThrows(RecursoNoEncontradoException.class, () -> service.desactivarVendedor(99L));
+        assertThrows(RecursoNoEncontradoException.class, () -> service.eliminar(99L, "adm@correo.cl"));
+        assertThrows(RecursoNoEncontradoException.class, () -> service.desactivar(99L, "adm@correo.cl"));
     }
 }

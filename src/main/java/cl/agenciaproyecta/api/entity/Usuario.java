@@ -63,4 +63,15 @@ public class Usuario {
 
     @Column(name = "deleted_at")
     private LocalDateTime deletedAt;
+
+    /** Fecha de alta de la cuenta. */
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private LocalDateTime createdAt;
+
+    @PrePersist
+    void antesDeCrear() {
+        if (createdAt == null) {
+            createdAt = LocalDateTime.now();
+        }
+    }
 }

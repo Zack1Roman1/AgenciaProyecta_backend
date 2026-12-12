@@ -43,13 +43,15 @@ class UsuarioServiceVendedorTest {
     private PasswordEncoder passwordEncoder;
     @Mock
     private BlogRepository blogRepository;
+    @Mock
+    private cl.agenciaproyecta.api.repository.PedidoRepository pedidoRepository;
 
     private UsuarioService service;
 
     @BeforeEach
     void crearService() {
         service = new UsuarioService(usuarioRepository, rolRepository,
-                comunaRepository, passwordEncoder, new UsuarioMapperImpl(), blogRepository);
+                comunaRepository, passwordEncoder, new UsuarioMapperImpl(), blogRepository, pedidoRepository);
     }
 
     private static UsuarioRequest request() {

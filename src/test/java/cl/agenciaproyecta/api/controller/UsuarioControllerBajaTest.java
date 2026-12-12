@@ -18,6 +18,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.time.LocalDate;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -68,7 +69,7 @@ class UsuarioControllerBajaTest {
     void clienteNoPuedeBorrarSuCuenta() throws Exception {
         // DELETE /me cae en la regla de administrador: el cliente recibe 403 y nada se borra
         mockMvc.perform(delete("/api/v1/usuarios/me").with(cliente())).andExpect(status().isForbidden());
-        verify(usuarioService, never()).eliminarVendedor(any());
+        verify(usuarioService, never()).eliminar(any(), any());
     }
 
     @Test
@@ -86,9 +87,9 @@ class UsuarioControllerBajaTest {
 
     @Test
     void administradorDesactivaUnVendedor() throws Exception {
-        when(usuarioService.desactivarVendedor(2L)).thenReturn(new UsuarioResponse(2L, "6000000K", "Luis", "Soto",
+        when(usuarioService.desactivar(eq(2L), any())).thenReturn(new UsuarioResponse(2L, "6000000K", "Luis", "Soto",
                 "luis@correo.cl", LocalDate.of(1990, 5, 20), "Calle 1", "+56912345678",
-                false, "VENDEDOR", "Santiago", "Metropolitana"));
+                false, "VENDEDOR", "Santiago", "Metropolitana", 13101, 13, java.time.LocalDateTime.of(2026, 1, 1, 0, 0)));
 
         mockMvc.perform(patch("/api/v1/usuarios/2/desactivar").with(admin()))
                 .andExpect(status().isOk())
@@ -99,21 +100,21 @@ class UsuarioControllerBajaTest {
     @Test
     void administradorBorraUnVendedor() throws Exception {
         mockMvc.perform(delete("/api/v1/usuarios/2").with(admin())).andExpect(status().isNoContent());
-        verify(usuarioService).eliminarVendedor(2L);
+        verify(usuarioService).eliminar(eq(2L), any());
     }
 
     @Test
     void clienteYVendedorNoPuedenGestionarVendedores() throws Exception {
         mockMvc.perform(delete("/api/v1/usuarios/2").with(cliente())).andExpect(status().isForbidden());
         mockMvc.perform(patch("/api/v1/usuarios/2/desactivar").with(vendedor())).andExpect(status().isForbidden());
-        verify(usuarioService, never()).eliminarVendedor(any());
-        verify(usuarioService, never()).desactivarVendedor(any());
+        verify(usuarioService, never()).eliminar(any(), any());
+        verify(usuarioService, never()).desactivar(any(), any());
     }
 
     @Test
     void borrarUnVendedorConBlogsDevuelve409() throws Exception {
-        doThrow(new ReglaNegocioException("El vendedor tiene blogs asociados; desactiva su cuenta en lugar de borrarla"))
-                .when(usuarioService).eliminarVendedor(2L);
+        doThrow(new ReglaNegocioException("El usuario tiene blogs asociados; desactiva su cuenta en lugar de borrarla"))
+                .when(usuarioService).eliminar(eq(2L), any());
 
         mockMvc.perform(delete("/api/v1/usuarios/2").with(admin()))
                 .andExpect(status().isConflict())
@@ -122,7 +123,7 @@ class UsuarioControllerBajaTest {
 
     @Test
     void borrarVendedorInexistenteDevuelve404() throws Exception {
-        doThrow(new RecursoNoEncontradoException("Usuario", 99L)).when(usuarioService).eliminarVendedor(99L);
+        doThrow(new RecursoNoEncontradoException("Usuario", 99L)).when(usuarioService).eliminar(eq(99L), any());
 
         mockMvc.perform(delete("/api/v1/usuarios/99").with(admin())).andExpect(status().isNotFound());
     }

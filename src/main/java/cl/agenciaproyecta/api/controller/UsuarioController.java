@@ -1,9 +1,12 @@
 package cl.agenciaproyecta.api.controller;
 
 import cl.agenciaproyecta.api.dto.CambiarPasswordRequest;
+import cl.agenciaproyecta.api.dto.CambiarRolRequest;
 import cl.agenciaproyecta.api.dto.PageResponse;
 import cl.agenciaproyecta.api.dto.PedidoResponse;
 import cl.agenciaproyecta.api.dto.PerfilRequest;
+import cl.agenciaproyecta.api.dto.UsuarioActualizarRequest;
+import cl.agenciaproyecta.api.dto.UsuarioAdminRequest;
 import cl.agenciaproyecta.api.dto.UsuarioRequest;
 import cl.agenciaproyecta.api.dto.UsuarioResponse;
 import cl.agenciaproyecta.api.service.PedidoService;
@@ -55,10 +58,25 @@ public class UsuarioController {
         return ResponseEntity.created(ubicacion).body(creado);
     }
 
+    @PostMapping("/admin")
+    @Operation(summary = "Crear un usuario con cualquier rol (solo administrador)")
+    public ResponseEntity<UsuarioResponse> crearComoAdministrador(@Valid @RequestBody UsuarioAdminRequest request) {
+        UsuarioResponse creado = usuarioService.crearComoAdministrador(request);
+        URI ubicacion = ServletUriComponentsBuilder.fromCurrentContextPath()
+                .path("/api/v1/usuarios/{id}")
+                .buildAndExpand(creado.id())
+                .toUri();
+        return ResponseEntity.created(ubicacion).body(creado);
+    }
+
     @GetMapping
-    @Operation(summary = "Listar usuarios (administrador o vendedor, solo lectura)")
-    public PageResponse<UsuarioResponse> listar(@ParameterObject Pageable pageable) {
-        return usuarioService.listar(pageable);
+    @Operation(summary = "Listar usuarios con filtros (solo administrador)",
+            description = "q busca en nombre, apellidos y correo; rol = ADMINISTRADOR | VENDEDOR | CLIENTE; activo = true | false.")
+    public PageResponse<UsuarioResponse> listar(@RequestParam(required = false) String q,
+                                                @RequestParam(required = false) String rol,
+                                                @RequestParam(required = false) Boolean activo,
+                                                @ParameterObject Pageable pageable) {
+        return usuarioService.listar(q, rol, activo, pageable);
     }
 
     @GetMapping("/me")
@@ -90,17 +108,40 @@ public class UsuarioController {
         usuarioService.desactivarMiCuenta(autenticacion.getName());
     }
 
+    @PutMapping("/{id}")
+    @Operation(summary = "Editar los datos de un usuario (solo administrador)",
+            description = "No cambia la clave ni el rol. El correo y el RUN deben seguir siendo únicos.")
+    public UsuarioResponse actualizar(@PathVariable Long id, @Valid @RequestBody UsuarioActualizarRequest request) {
+        return usuarioService.actualizar(id, request);
+    }
+
+    @PatchMapping("/{id}/rol")
+    @Operation(summary = "Cambiar el rol de un usuario (solo administrador)",
+            description = "No puedes cambiar tu propio rol ni dejar al sistema sin un administrador activo.")
+    public UsuarioResponse cambiarRol(@PathVariable Long id, @Valid @RequestBody CambiarRolRequest request,
+                                      Authentication autenticacion) {
+        return usuarioService.cambiarRol(id, request.rol(), autenticacion.getName());
+    }
+
+    @PatchMapping("/{id}/activar")
+    @Operation(summary = "Activar la cuenta de un usuario (solo administrador)")
+    public UsuarioResponse activar(@PathVariable Long id) {
+        return usuarioService.activar(id);
+    }
+
     @PatchMapping("/{id}/desactivar")
-    @Operation(summary = "Desactivar la cuenta de un vendedor (solo administrador)")
-    public UsuarioResponse desactivarVendedor(@PathVariable Long id) {
-        return usuarioService.desactivarVendedor(id);
+    @Operation(summary = "Desactivar la cuenta de un usuario de cualquier rol (solo administrador)",
+            description = "No puedes desactivarte a ti mismo ni dejar al sistema sin un administrador activo.")
+    public UsuarioResponse desactivar(@PathVariable Long id, Authentication autenticacion) {
+        return usuarioService.desactivar(id, autenticacion.getName());
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Borrar la cuenta de un vendedor (solo administrador)")
-    public void eliminarVendedor(@PathVariable Long id) {
-        usuarioService.eliminarVendedor(id);
+    @Operation(summary = "Borrar una cuenta sin historial (solo administrador)",
+            description = "Con pedidos o blogs asociados se rechaza (409): desactívala en su lugar.")
+    public void eliminar(@PathVariable Long id, Authentication autenticacion) {
+        usuarioService.eliminar(id, autenticacion.getName());
     }
 
     @GetMapping("/{id}")

@@ -90,7 +90,7 @@ class UsuarioControllerTest {
     private static UsuarioResponse respuesta() {
         return new UsuarioResponse(7L, "123456785", "Ana", "Pérez", "ana@correo.cl",
                 LocalDate.of(1990, 5, 20), "Calle Falsa 123", "+56912345678",
-                true, "CLIENTE", "Santiago", "Metropolitana");
+                true, "CLIENTE", "Santiago", "Metropolitana", 13101, 13, java.time.LocalDateTime.of(2026, 1, 1, 0, 0));
     }
 
     @Test
