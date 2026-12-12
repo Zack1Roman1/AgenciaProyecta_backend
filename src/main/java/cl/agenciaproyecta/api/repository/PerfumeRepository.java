@@ -1,20 +1,18 @@
 package cl.agenciaproyecta.api.repository;
 
 import cl.agenciaproyecta.api.entity.Perfume;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.List;
 import java.util.Optional;
 
-public interface PerfumeRepository extends JpaRepository<Perfume, Long> {
+public interface PerfumeRepository extends JpaRepository<Perfume, Long>, JpaSpecificationExecutor<Perfume> {
 
     boolean existsByCategoriaId(Long categoriaId);
-
-    Page<Perfume> findByActivoTrueAndDeletedAtIsNull(Pageable pageable);
 
     Optional<Perfume> findByIdAndActivoTrueAndDeletedAtIsNull(Long id);
 
@@ -47,24 +45,7 @@ public interface PerfumeRepository extends JpaRepository<Perfume, Long> {
     @Query("select count(p) from Perfume p where p.activo = true and p.deletedAt is null and p.stock <= p.stockCritico")
     long countCriticosActivos();
 
-    @Query("""
-            select p from Perfume p
-            where (:soloActivos = false or (p.activo = true and p.deletedAt is null))
-              and (:categoriaId is null or p.categoriaId = :categoriaId)
-              and (:marcaId is null or p.marcaId = :marcaId)
-              and (:q is null or lower(p.nombre) like lower(concat('%', :q, '%'))
-                   or lower(p.codigo) like lower(concat('%', :q, '%')))
-              and (:minPrecio is null or coalesce(p.precioOferta, p.precio) >= :minPrecio)
-              and (:maxPrecio is null or coalesce(p.precioOferta, p.precio) <= :maxPrecio)
-              and (:soloCriticos = false or p.stock <= p.stockCritico)
-            """)
-    Page<Perfume> buscar(
-            @Param("q") String q,
-            @Param("categoriaId") Long categoriaId,
-            @Param("marcaId") Long marcaId,
-            @Param("minPrecio") java.math.BigDecimal minPrecio,
-            @Param("maxPrecio") java.math.BigDecimal maxPrecio,
-            @Param("soloActivos") boolean soloActivos,
-            @Param("soloCriticos") boolean soloCriticos,
-            Pageable pageable);
+    /** Otras presentaciones activas del mismo perfume (misma marca y mismo nombre). */
+    List<Perfume> findByMarcaIdAndNombreIgnoreCaseAndIdNotAndActivoTrueAndDeletedAtIsNullOrderByMlAsc(
+            Long marcaId, String nombre, Long id);
 }

@@ -1,5 +1,7 @@
 package cl.agenciaproyecta.api.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import java.math.BigDecimal;
 import java.util.List;
 
@@ -30,6 +32,9 @@ public record PerfumeResponse(
         Boolean novedad,
         Integer vistas,
         Boolean activo,
-        ImagenResumen imagenPrincipal
+        ImagenResumen imagenPrincipal,
+        /** Solo en la ficha (por id o slug); en los listados no se envía. */
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        List<PresentacionResumen> otrasPresentaciones
 ) {
 }

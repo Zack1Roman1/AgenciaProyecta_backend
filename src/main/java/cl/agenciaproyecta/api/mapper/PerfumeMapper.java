@@ -1,7 +1,6 @@
 package cl.agenciaproyecta.api.mapper;
 
 import cl.agenciaproyecta.api.dto.PerfumeRequest;
-import cl.agenciaproyecta.api.dto.PerfumeResponse;
 import cl.agenciaproyecta.api.entity.Perfume;
 import org.mapstruct.BeanMapping;
 import org.mapstruct.Mapper;
@@ -11,16 +10,6 @@ import org.mapstruct.NullValuePropertyMappingStrategy;
 
 @Mapper(componentModel = "spring")
 public interface PerfumeMapper {
-
-    @Mapping(target = "marcaNombre", ignore = true)
-    @Mapping(target = "categoriaNombre", ignore = true)
-    @Mapping(target = "genero", ignore = true)
-    @Mapping(target = "familia", ignore = true)
-    @Mapping(target = "descriptores", ignore = true)
-    @Mapping(target = "notas", ignore = true)
-    @Mapping(target = "critico", ignore = true)
-    @Mapping(target = "imagenPrincipal", ignore = true)
-    PerfumeResponse toResponse(Perfume perfume);
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "version", ignore = true)

@@ -1,6 +1,8 @@
 package cl.agenciaproyecta.api.controller;
 
+import cl.agenciaproyecta.api.dto.DuplicarPerfumeRequest;
 import cl.agenciaproyecta.api.dto.PageResponse;
+import cl.agenciaproyecta.api.dto.PerfumeFiltro;
 import cl.agenciaproyecta.api.dto.PerfumeRequest;
 import cl.agenciaproyecta.api.dto.PerfumeResponse;
 import cl.agenciaproyecta.api.dto.ImagenResponse;
@@ -42,14 +44,13 @@ public class PerfumeController {
     private final ImagenService imagenService;
 
     @GetMapping
-    @Operation(summary = "Listar perfumes activos (público)")
-    public PageResponse<PerfumeResponse> listar(@ParameterObject Pageable pageable,
-                                                @RequestParam(required = false) String q,
-                                                @RequestParam(required = false) Long categoriaId,
-                                                @RequestParam(required = false) Long marcaId,
-                                                @RequestParam(required = false) java.math.BigDecimal minPrecio,
-                                                @RequestParam(required = false) java.math.BigDecimal maxPrecio) {
-        return perfumeService.listarPublico(q, categoriaId, marcaId, minPrecio, maxPrecio, pageable);
+    @Operation(summary = "Listar perfumes activos (público)",
+            description = "Filtros opcionales y combinables; los de lista aceptan repetición "
+                    + "(?genero=Hombre&genero=Mixto). Orden: vistos (defecto), precio-asc, precio-desc, "
+                    + "novedades, nombre. Paginado con page y size.")
+    public PageResponse<PerfumeResponse> listar(@ParameterObject PerfumeFiltro filtro,
+                                                @ParameterObject Pageable pageable) {
+        return perfumeService.listarPublico(filtro, pageable);
     }
 
     @GetMapping("/slug/{slug}")
@@ -72,15 +73,12 @@ public class PerfumeController {
     }
 
     @GetMapping("/gestion")
-    @Operation(summary = "Listar perfumes para gestión, incluye inactivos (ADMINISTRADOR o VENDEDOR)")
-    public PageResponse<PerfumeResponse> listarGestion(@ParameterObject Pageable pageable,
-                                                       @RequestParam(required = false) String q,
-                                                       @RequestParam(required = false) Long categoriaId,
-                                                       @RequestParam(required = false) Long marcaId,
-                                                       @RequestParam(required = false) java.math.BigDecimal minPrecio,
-                                                       @RequestParam(required = false) java.math.BigDecimal maxPrecio,
-                                                       @RequestParam(required = false) Boolean soloCriticos) {
-        return perfumeService.listarGestion(q, categoriaId, marcaId, minPrecio, maxPrecio, soloCriticos, pageable);
+    @Operation(summary = "Listar perfumes para gestión, incluye inactivos (ADMINISTRADOR o VENDEDOR)",
+            description = "Mismos filtros que el listado público más stock=con|bajo|agotado y soloCriticos. "
+                    + "Con soloCriticos y sin orden, se ordena por stock ascendente.")
+    public PageResponse<PerfumeResponse> listarGestion(@ParameterObject PerfumeFiltro filtro,
+                                                       @ParameterObject Pageable pageable) {
+        return perfumeService.listarGestion(filtro, pageable);
     }
 
     @GetMapping("/gestion/slug/{slug}")
@@ -110,6 +108,20 @@ public class PerfumeController {
     @Operation(summary = "Actualizar un perfume (ADMINISTRADOR)")
     public PerfumeResponse actualizar(@PathVariable Long id, @Valid @RequestBody PerfumeRequest request) {
         return perfumeService.actualizar(id, request);
+    }
+
+    @PostMapping("/{id}/duplicar")
+    @Operation(summary = "Crear otra presentación (otro ml) de un perfume (ADMINISTRADOR)",
+            description = "Copia marca, categoría, etiquetas, notas, descripción e imagen principal. "
+                    + "Slug {slug-base}-{ml}ml y código {código-base}-{ml}.")
+    public ResponseEntity<PerfumeResponse> duplicar(@PathVariable Long id,
+                                                    @Valid @RequestBody DuplicarPerfumeRequest request) {
+        PerfumeResponse creado = perfumeService.duplicar(id, request);
+        URI ubicacion = ServletUriComponentsBuilder.fromCurrentContextPath()
+                .path("/api/v1/perfumes/{id}")
+                .buildAndExpand(creado.id())
+                .toUri();
+        return ResponseEntity.created(ubicacion).body(creado);
     }
 
     @PatchMapping("/{id}/activar")

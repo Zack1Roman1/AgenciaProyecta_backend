@@ -1,6 +1,7 @@
 package cl.agenciaproyecta.api.entity;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.BatchSize;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -10,6 +11,7 @@ import lombok.Setter;
  * asociada a varios blogs o perfumes.
  */
 @Entity
+@BatchSize(size = 50)
 @Table(name = "imagen")
 @Getter
 @Setter

@@ -1,6 +1,9 @@
 package cl.agenciaproyecta.api.entity;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.BatchSize;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -53,6 +56,8 @@ public class Perfume {
     @Column(name = "precio", precision = 12, scale = 2)
     private BigDecimal precio;
 
+    /** 0..90. La columna es TINYINT (V7): se declara el tipo JDBC para que ddl-auto=validate coincida. */
+    @JdbcTypeCode(SqlTypes.TINYINT)
     @Column(name = "descuento", nullable = false)
     private Integer descuento = 0;
 
@@ -90,19 +95,25 @@ public class Perfume {
     @Column(name = "deleted_at")
     private LocalDateTime deletedAt;
 
+    // Las colecciones se cargan en lotes (@BatchSize) para no hacer una consulta por perfume al listar.
+    @BatchSize(size = 50)
     @OneToMany(mappedBy = "perfume", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("orden ASC, id ASC")
     private List<PerfumeImagen> imagenes = new ArrayList<>();
 
+    @BatchSize(size = 50)
     @ManyToMany
     @JoinTable(name = "perfume_etiqueta",
             joinColumns = @JoinColumn(name = "perfume_id"),
             inverseJoinColumns = @JoinColumn(name = "etiqueta_id"))
     private Set<Etiqueta> etiquetas = new HashSet<>();
 
+    /** Las notas conservan su orden (columna perfume_nota.orden): salida, corazón y fondo. */
+    @BatchSize(size = 50)
     @ManyToMany
     @JoinTable(name = "perfume_nota",
             joinColumns = @JoinColumn(name = "perfume_id"),
             inverseJoinColumns = @JoinColumn(name = "nota_id"))
-    private Set<Nota> notas = new HashSet<>();
+    @OrderColumn(name = "orden")
+    private List<Nota> notas = new ArrayList<>();
 }
