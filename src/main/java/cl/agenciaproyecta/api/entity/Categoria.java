@@ -23,6 +23,9 @@ public class Categoria {
     @Column(name = "slug", nullable = false, unique = true, length = 180)
     private String slug;
 
+    @Column(name = "descripcion", length = 255)
+    private String descripcion;
+
     @Column(name = "orden", nullable = false)
     private Integer orden = 0;
 

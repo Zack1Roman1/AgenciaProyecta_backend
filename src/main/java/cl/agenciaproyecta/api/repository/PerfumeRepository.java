@@ -12,6 +12,8 @@ import java.util.Optional;
 
 public interface PerfumeRepository extends JpaRepository<Perfume, Long> {
 
+    boolean existsByCategoriaId(Long categoriaId);
+
     Page<Perfume> findByActivoTrueAndDeletedAtIsNull(Pageable pageable);
 
     Optional<Perfume> findByIdAndActivoTrueAndDeletedAtIsNull(Long id);

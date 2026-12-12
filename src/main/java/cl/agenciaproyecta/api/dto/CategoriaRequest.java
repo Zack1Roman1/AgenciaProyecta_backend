@@ -12,7 +12,9 @@ public record CategoriaRequest(
         @Size(max = 180, message = "El slug no puede superar los 180 caracteres")
         @Pattern(regexp = "^$|^[a-z0-9]+(?:-[a-z0-9]+)*$", message = "El slug solo puede tener minúsculas, números y guiones")
         String slug,
+        @Size(max = 255, message = "La descripción no puede superar los 255 caracteres")
+        String descripcion,
         @Min(value = 0, message = "El orden no puede ser negativo")
         Integer orden,
-        Boolean activo
+        Boolean activa
 ) {}

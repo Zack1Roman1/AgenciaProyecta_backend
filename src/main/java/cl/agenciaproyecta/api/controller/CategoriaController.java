@@ -44,7 +44,7 @@ public class CategoriaController {
     }
 
     @PostMapping
-    @Operation(summary = "Crear categoría (ADMINISTRADOR o VENDEDOR)")
+    @Operation(summary = "Crear categoría (ADMINISTRADOR)")
     public ResponseEntity<CategoriaResponse> crear(@Valid @RequestBody CategoriaRequest request) {
         CategoriaResponse creada = categoriaService.crear(request);
         URI uri = ServletUriComponentsBuilder.fromCurrentRequest().path("/{id}").buildAndExpand(creada.id()).toUri();
@@ -52,13 +52,13 @@ public class CategoriaController {
     }
 
     @PutMapping("/{id}")
-    @Operation(summary = "Actualizar categoría (ADMINISTRADOR o VENDEDOR)")
+    @Operation(summary = "Actualizar categoría (ADMINISTRADOR)")
     public CategoriaResponse actualizar(@PathVariable Long id, @Valid @RequestBody CategoriaRequest request) {
         return categoriaService.actualizar(id, request);
     }
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "Eliminar categoría (ADMINISTRADOR o VENDEDOR)")
+    @Operation(summary = "Eliminar categoría (ADMINISTRADOR)")
     public ResponseEntity<Void> eliminar(@PathVariable Long id) {
         categoriaService.eliminar(id);
         return ResponseEntity.noContent().build();

@@ -6,6 +6,7 @@ import cl.agenciaproyecta.api.entity.Categoria;
 import cl.agenciaproyecta.api.exception.RecursoNoEncontradoException;
 import cl.agenciaproyecta.api.exception.ReglaNegocioException;
 import cl.agenciaproyecta.api.repository.CategoriaRepository;
+import cl.agenciaproyecta.api.repository.PerfumeRepository;
 import cl.agenciaproyecta.api.util.SlugUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -18,6 +19,7 @@ import java.util.List;
 public class CategoriaService {
 
     private final CategoriaRepository categoriaRepository;
+    private final PerfumeRepository perfumeRepository;
 
     @Transactional(readOnly = true)
     public List<CategoriaResponse> listarPublico() {
@@ -40,8 +42,9 @@ public class CategoriaService {
         Categoria c = new Categoria();
         c.setNombre(request.nombre().trim());
         c.setSlug(generarSlug(request.slug(), request.nombre(), null));
+        c.setDescripcion(normalizarDescripcion(request.descripcion()));
         c.setOrden(request.orden() != null ? request.orden() : 0);
-        c.setActivo(request.activo() == null || request.activo());
+        c.setActivo(request.activa() == null || request.activa());
         return toResponse(categoriaRepository.save(c));
     }
 
@@ -51,14 +54,19 @@ public class CategoriaService {
         validarNombre(request.nombre(), id);
         c.setNombre(request.nombre().trim());
         c.setSlug(generarSlug(request.slug(), request.nombre(), id));
+        c.setDescripcion(normalizarDescripcion(request.descripcion()));
         if (request.orden() != null) c.setOrden(request.orden());
-        if (request.activo() != null) c.setActivo(request.activo());
+        if (request.activa() != null) c.setActivo(request.activa());
         return toResponse(categoriaRepository.save(c));
     }
 
     @Transactional
     public void eliminar(Long id) {
-        categoriaRepository.delete(obtener(id));
+        Categoria c = obtener(id);
+        if (perfumeRepository.existsByCategoriaId(id)) {
+            throw new ReglaNegocioException("No se puede eliminar la categoría porque tiene perfumes asociados");
+        }
+        categoriaRepository.delete(c);
     }
 
     private Categoria obtener(Long id) {
@@ -84,6 +92,12 @@ public class CategoriaService {
     }
 
     private CategoriaResponse toResponse(Categoria c) {
-        return new CategoriaResponse(c.getId(), c.getNombre(), c.getSlug(), c.getOrden(), c.getActivo());
+        return new CategoriaResponse(c.getId(), c.getNombre(), c.getSlug(), c.getDescripcion(), c.getActivo());
+    }
+
+    private static String normalizarDescripcion(String descripcion) {
+        if (descripcion == null) return null;
+        String trimmed = descripcion.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 }
