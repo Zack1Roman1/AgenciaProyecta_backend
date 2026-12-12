@@ -4,10 +4,11 @@ API REST de Agencia Proyecta construida con Spring Boot: autenticación con
 contraseña y con Google, usuarios, regiones y comunas, blogs, contacto, imágenes,
 checkout y envío de la boleta por correo.
 
-El catálogo ya tiene modelo de datos y seed, pero todavía **no expone endpoints
-públicos ni de gestión**. Los 104 perfumes del catálogo web se cargan como
-borradores para completarlos antes de venderlos. El checkout ya funciona para
-los perfumes que estén publicados.
+El catálogo está publicado: los 104 perfumes del seed quedan como una sola
+presentación de 100 ml, activos y con precio (migración V10). Hay endpoints
+públicos (listado con filtros, ficha por id o slug, vistas) y de gestión
+(solo ADMINISTRADOR escribe; VENDEDOR es solo lectura). El contrato completo
+está en [docs/CONTRATO_API.md](docs/CONTRATO_API.md).
 
 ## Stack
 
@@ -213,3 +214,30 @@ un volumen en `/app/uploads` para conservar las imágenes.
 3. Implementar el generador de catálogos y la descarga de archivos.
 4. Integrar el pago con MercadoPago Checkout Pro y descontar stock al aprobarlo.
 5. Añadir la consulta y gestión de pedidos para administrador y vendedor.
+
+
+## Paridad con el frontend (V6–V12)
+
+| Migración | Contenido |
+|---|---|
+| V6 | Categorías = 5 líneas (con `descripcion`); retira el tipo `LINEA` de `etiqueta` |
+| V7 | `descuento`, `precio_oferta`, `destacado`, `novedad`, `vistas`, `stock_critico` = 3 |
+| V8 | Etiqueta de género `Mixto` |
+| V9 | Contrato de pedido: `numero`, `envio`, snapshots de ítem, estados renombrados |
+| V10 | Seed: una presentación de 100 ml por perfume, activos |
+| V11 | `usuario.created_at` |
+| V12 | Contacto: `asunto` y `leido` |
+
+### Imágenes: carpeta local o bucket S3
+
+`UPLOADS_PROVEEDOR=local` (por defecto, carpeta `UPLOADS_DIR`) o `s3`, con
+`S3_ENDPOINT`, `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` y,
+opcional, `S3_URL_PUBLICA` (bucket público: se guardan URLs https completas).
+Con bucket privado la API sirve los archivos en las mismas rutas `/uploads/...`
+(las URLs prefirmadas expiran y romperían las imágenes guardadas).
+`IMAGENES_DOMINIOS_PERMITIDOS` limita los dominios de `POST /api/v1/imagenes/url`.
+El frontend debe permitir en su CSP `img-src` el dominio del bucket o de las URLs externas.
+
+### Envío
+
+`TIENDA_ENVIO_COSTO` (4990) y `TIENDA_ENVIO_UMBRAL_GRATIS` (50000).
