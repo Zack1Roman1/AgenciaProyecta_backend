@@ -56,11 +56,11 @@ public class UrlImagenValidador {
         if (uri.getRawUserInfo() != null) {
             throw invalida("La URL no puede incluir usuario ni clave");
         }
-        String host = uri.getHost();
-        if (host == null || host.isBlank()) {
+        String hostCrudo = uri.getHost();
+        if (hostCrudo == null || hostCrudo.isBlank()) {
             throw invalida("La URL no tiene un dominio válido");
         }
-        host = host.toLowerCase(Locale.ROOT);
+        final String host = hostCrudo.toLowerCase(Locale.ROOT);
         if (esHostInterno(host)) {
             throw invalida("La URL no puede apuntar a una dirección interna");
         }
