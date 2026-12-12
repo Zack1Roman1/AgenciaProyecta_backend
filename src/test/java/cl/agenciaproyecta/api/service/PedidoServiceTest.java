@@ -57,6 +57,8 @@ class PedidoServiceTest {
     private BoletaEmailService boletaEmailService;
     @Mock
     private ApplicationEventPublisher eventPublisher;
+    @Mock
+    private StockService stockService;
 
     private PedidoService service;
 
@@ -71,6 +73,7 @@ class PedidoServiceTest {
                 marcaRepository,
                 eventPublisher,
                 boletaEmailService,
+                stockService,
                 new BigDecimal("4990"),
                 new BigDecimal("50000"));
     }

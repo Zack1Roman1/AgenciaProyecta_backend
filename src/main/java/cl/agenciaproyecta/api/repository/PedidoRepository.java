@@ -11,9 +11,12 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 public interface PedidoRepository extends JpaRepository<Pedido, Long> {
+
+    boolean existsByUsuarioId(Long usuarioId);
 
     Page<Pedido> findByUsuarioIdOrderByCreatedAtDesc(Long usuarioId, Pageable pageable);
 
@@ -46,4 +49,44 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from Pedido p where p.id = :id")
     Optional<Pedido> buscarConBloqueo(@Param("id") Long id);
+
+    // ---- Dashboard (4.12): "venta" = pagada | preparando | enviada | entregada ----
+
+    @Query("select p from Pedido p where p.estado in :estados and p.createdAt >= :desde and p.createdAt < :hasta")
+    List<Pedido> ventasEntre(@Param("estados") java.util.Collection<EstadoPedido> estados,
+                             @Param("desde") LocalDateTime desde,
+                             @Param("hasta") LocalDateTime hasta);
+
+    @Query("select coalesce(sum(p.total), 0) from Pedido p where p.estado in :estados and p.createdAt >= :desde")
+    java.math.BigDecimal sumarVentasDesde(@Param("estados") java.util.Collection<EstadoPedido> estados,
+                                          @Param("desde") LocalDateTime desde);
+
+    @Query("select count(p) from Pedido p where p.estado in :estados and p.createdAt >= :desde")
+    long contarVentasDesde(@Param("estados") java.util.Collection<EstadoPedido> estados,
+                           @Param("desde") LocalDateTime desde);
+
+    @Query("""
+            select coalesce(i.familia, 'SIN FAMILIA'), sum(i.subtotal)
+            from PedidoItem i join i.pedido p
+            where p.estado in :estados and p.createdAt >= :desde and p.createdAt < :hasta
+            group by coalesce(i.familia, 'SIN FAMILIA')
+            order by sum(i.subtotal) desc
+            """)
+    List<Object[]> ventasPorFamilia(@Param("estados") java.util.Collection<EstadoPedido> estados,
+                                    @Param("desde") LocalDateTime desde,
+                                    @Param("hasta") LocalDateTime hasta);
+
+    @Query("""
+            select i.perfumeId, max(i.nombre), max(i.marca), sum(i.cantidad), sum(i.subtotal)
+            from PedidoItem i join i.pedido p
+            where p.estado in :estados and p.createdAt >= :desde and p.createdAt < :hasta
+            group by i.perfumeId
+            order by sum(i.cantidad) desc, sum(i.subtotal) desc
+            """)
+    List<Object[]> topProductos(@Param("estados") java.util.Collection<EstadoPedido> estados,
+                                @Param("desde") LocalDateTime desde,
+                                @Param("hasta") LocalDateTime hasta,
+                                Pageable pageable);
+
+    List<Pedido> findTop50ByOrderByCreatedAtDesc();
 }

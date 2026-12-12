@@ -13,6 +13,7 @@ import cl.agenciaproyecta.api.dto.PedidoItemResponse;
 import cl.agenciaproyecta.api.dto.PedidoRequest;
 import cl.agenciaproyecta.api.dto.PedidoResponse;
 import cl.agenciaproyecta.api.entity.Comuna;
+import cl.agenciaproyecta.api.util.Clp;
 import cl.agenciaproyecta.api.entity.EstadoPago;
 import cl.agenciaproyecta.api.entity.EstadoPedido;
 import cl.agenciaproyecta.api.entity.Pago;
@@ -60,6 +61,7 @@ public class PedidoService {
     private final MarcaRepository marcaRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final BoletaEmailService boletaEmailService;
+    private final StockService stockService;
     private final BigDecimal costoEnvio;
     private final BigDecimal umbralEnvioGratis;
 
@@ -71,6 +73,7 @@ public class PedidoService {
                          MarcaRepository marcaRepository,
                          ApplicationEventPublisher eventPublisher,
                          BoletaEmailService boletaEmailService,
+                         StockService stockService,
                          @Value("${tienda.envio.costo:4990}") BigDecimal costoEnvio,
                          @Value("${tienda.envio.umbral-gratis:50000}") BigDecimal umbralEnvioGratis) {
         this.pedidoRepository = pedidoRepository;
@@ -81,6 +84,7 @@ public class PedidoService {
         this.marcaRepository = marcaRepository;
         this.eventPublisher = eventPublisher;
         this.boletaEmailService = boletaEmailService;
+        this.stockService = stockService;
         this.costoEnvio = costoEnvio;
         this.umbralEnvioGratis = umbralEnvioGratis;
     }
@@ -136,10 +140,10 @@ public class PedidoService {
                 guardado.getId(),
                 guardado.getNumero(),
                 guardado.getEstado(),
-                guardado.getSubtotal(),
-                guardado.getDescuento(),
-                guardado.getEnvio(),
-                guardado.getTotal(),
+                Clp.entero(guardado.getSubtotal()),
+                Clp.entero(guardado.getDescuento()),
+                Clp.entero(guardado.getEnvio()),
+                Clp.entero(guardado.getTotal()),
                 guardado.getCorreoContacto(),
                 guardado.getCreatedAt());
     }
@@ -188,10 +192,11 @@ public class PedidoService {
 
             items.add(new CotizacionItemResponse(
                     perfume.getId(), perfume.getNombre(), perfume.getCodigo(), perfume.getMl(),
-                    precioUnitario, cantidad, lineaSubtotal, stockDisponible, disponible, mensaje));
+                    Clp.entero(precioUnitario), cantidad, Clp.entero(lineaSubtotal), stockDisponible, disponible, mensaje));
         }
         BigDecimal envio = calcularEnvio(subtotal);
-        return new CotizacionResponse(items, subtotal, descuento, envio, subtotal.add(envio), valida);
+        return new CotizacionResponse(items, Clp.entero(subtotal), Clp.entero(descuento), Clp.entero(envio),
+                Clp.entero(subtotal.add(envio)), valida);
     }
 
     @Transactional(readOnly = true)
@@ -234,12 +239,34 @@ public class PedidoService {
     public PedidoResponse cambiarEstado(Long id, EstadoPedido estado) {
         Pedido pedido = pedidoRepository.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Pedido", id));
-        if (pedido.getEstado() == EstadoPedido.cancelada) {
+        EstadoPedido actual = pedido.getEstado();
+        if (actual == EstadoPedido.cancelada) {
             throw new ReglaNegocioException("Un pedido cancelado no se puede modificar");
+        }
+        if (estado == actual) {
+            return mapResponse(pedido, pagoEstadoDe(pedido.getId()), clienteDe(pedido));
+        }
+        // pagada/preparando/enviada/entregada <-> pago aprobado; pendiente <-> pago pendiente;
+        // cancelada <-> rechazado. El paso a "pagada" lo hace la aprobación del pago, no el admin.
+        if (estado == EstadoPedido.pendiente) {
+            throw new ReglaNegocioException("Un pedido no puede volver a pendiente");
+        }
+        if (actual == EstadoPedido.pendiente && estado != EstadoPedido.cancelada) {
+            throw new ReglaNegocioException("Un pedido pendiente solo puede cancelarse hasta que el pago sea aprobado");
+        }
+        if (estado == EstadoPedido.cancelada) {
+            reponerStockDePagos(pedido);
         }
         pedido.setEstado(estado);
         Pedido guardado = pedidoRepository.save(pedido);
         return mapResponse(guardado, pagoEstadoDe(guardado.getId()), clienteDe(guardado));
+    }
+
+    /** Al cancelar un pedido cuyo pago ya había descontado stock, el stock vuelve al catálogo. */
+    private void reponerStockDePagos(Pedido pedido) {
+        for (Pago pago : pagoRepository.findByPedidoIdOrderByCreatedAtDescIdDesc(pedido.getId())) {
+            stockService.reponerSiCorresponde(pedido, pago);
+        }
     }
 
     /** Reenvío manual de la boleta. La excepción del correo sube como 502. */
@@ -284,22 +311,26 @@ public class PedidoService {
                         item.getMarca(),
                         item.getFamilia() == null ? "Sin familia" : item.getFamilia(),
                         item.getMl(),
-                        item.getPrecioUnitario(),
+                        Clp.entero(item.getPrecioUnitario()),
                         item.getCantidad(),
-                        item.getSubtotal()))
+                        Clp.entero(item.getSubtotal())))
                 .toList();
+        // cancelada <-> rechazado; "reembolsado" es el único valor extra del frontend
+        String pagoVisible = pedido.getEstado() == EstadoPedido.cancelada
+                && !EstadoPago.reembolsado.name().equals(pagoEstado)
+                ? EstadoPago.rechazado.name() : pagoEstado;
         return new PedidoResponse(
                 pedido.getId(),
                 pedido.getNumero(),
                 pedido.getUsuarioId(),
                 pedido.getEstado(),
                 "MercadoPago",
-                pagoEstado,
+                pagoVisible,
                 pedido.getCreatedAt(),
-                pedido.getSubtotal(),
-                pedido.getDescuento(),
-                pedido.getEnvio(),
-                pedido.getTotal(),
+                Clp.entero(pedido.getSubtotal()),
+                Clp.entero(pedido.getDescuento()),
+                Clp.entero(pedido.getEnvio()),
+                Clp.entero(pedido.getTotal()),
                 cliente,
                 items);
     }

@@ -73,7 +73,8 @@ public class BoletaEmailService {
         }
 
         return texto.append("\nSubtotal: ").append(monto(boleta.subtotal()))
-                .append("\nDescuento: ").append(monto(boleta.descuento()))
+                .append("\nAhorro (ya incluido en los precios): ").append(monto(boleta.descuento()))
+                .append("\nEnvío: ").append(monto(boleta.envio()))
                 .append("\nTotal: ").append(monto(boleta.total()))
                 .append("\n\nGracias por tu compra.\n")
                 .toString();
@@ -110,7 +111,8 @@ public class BoletaEmailService {
                   </table>
                   <p style="text-align:right">
                     Subtotal: %s<br>
-                    Descuento: %s<br>
+                    Ahorro (ya incluido en los precios): %s<br>
+                    Envío: %s<br>
                     <strong>Total: %s</strong>
                   </p>
                   <p>Gracias por tu compra.</p>
@@ -128,6 +130,7 @@ public class BoletaEmailService {
                 filas,
                 monto(boleta.subtotal()),
                 monto(boleta.descuento()),
+                monto(boleta.envio()),
                 monto(boleta.total()));
     }
 
