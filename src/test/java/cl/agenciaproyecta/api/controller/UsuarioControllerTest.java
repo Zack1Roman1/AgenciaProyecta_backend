@@ -136,7 +136,7 @@ class UsuarioControllerTest {
 
     @Test
     void listarDevuelvePaginaParaAdministrador() throws Exception {
-        when(usuarioService.listar(any(Pageable.class))).thenReturn(pagina());
+        when(usuarioService.listar(any(), any(), any(), any(Pageable.class))).thenReturn(pagina());
 
         mockMvc.perform(get("/api/v1/usuarios").param("size", "1000").with(admin()))
                 .andExpect(status().isOk())
@@ -144,7 +144,7 @@ class UsuarioControllerTest {
                 .andExpect(jsonPath("$.tamanio").value(1000))
                 .andExpect(jsonPath("$.totalElementos").value(1));
 
-        verify(usuarioService).listar(any(Pageable.class));
+        verify(usuarioService).listar(any(), any(), any(), any(Pageable.class));
     }
 
     @Test
@@ -157,14 +157,14 @@ class UsuarioControllerTest {
     void listarComoClienteDevuelve403() throws Exception {
         mockMvc.perform(get("/api/v1/usuarios").with(user("ana@correo.cl").roles("CLIENTE")))
                 .andExpect(status().isForbidden());
-        verify(usuarioService, never()).listar(any());
+        verify(usuarioService, never()).listar(any(), any(), any(), any());
     }
 
     @Test
     void listarSinTokenDevuelve401() throws Exception {
         mockMvc.perform(get("/api/v1/usuarios"))
                 .andExpect(status().isUnauthorized());
-        verify(usuarioService, never()).listar(any());
+        verify(usuarioService, never()).listar(any(), any(), any(), any());
     }
 
     @Test

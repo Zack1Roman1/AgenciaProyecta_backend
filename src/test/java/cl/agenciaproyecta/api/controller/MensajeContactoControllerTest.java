@@ -103,7 +103,7 @@ class MensajeContactoControllerTest {
 
     @Test
     void listarComoAdministradorDevuelve200() throws Exception {
-        when(mensajeContactoService.listar(any()))
+        when(mensajeContactoService.listar(any(), any()))
                 .thenReturn(new PageResponse<>(List.of(respuesta()), 0, 20, 1, 1));
 
         mockMvc.perform(get("/api/v1/contactos").with(user("admin@correo.cl").roles("ADMINISTRADOR")))

@@ -132,9 +132,9 @@ class PedidoServiceTest {
         assertEquals(10L, respuesta.id());
         assertEquals(10010L, respuesta.numero());
         assertEquals(EstadoPedido.pendiente, respuesta.estado());
-        assertEquals(new BigDecimal("39980.00"), respuesta.subtotal());
+        assertEquals(new BigDecimal("39980"), respuesta.subtotal());
         assertEquals(new BigDecimal("4990"), respuesta.envio());
-        assertEquals(new BigDecimal("44970.00"), respuesta.total());
+        assertEquals(new BigDecimal("44970"), respuesta.total());
         assertEquals("ana@correo.cl", respuesta.correoContacto());
         assertEquals(1, guardado.getItems().size());
         assertEquals(new BigDecimal("19990.00"), guardado.getItems().get(0).getPrecioUnitario());

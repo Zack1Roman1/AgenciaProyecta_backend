@@ -72,7 +72,7 @@ class MensajeContactoServiceTest {
         when(mensajeContactoRepository.findAll(any(org.springframework.data.domain.Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(mensaje())));
 
-        PageResponse<MensajeContactoResponse> respuesta = service.listar(PageRequest.of(0, 20));
+        PageResponse<MensajeContactoResponse> respuesta = service.listar(null, PageRequest.of(0, 20));
 
         assertEquals(1, respuesta.contenido().size());
         assertEquals("ana@correo.cl", respuesta.contenido().get(0).correo());
