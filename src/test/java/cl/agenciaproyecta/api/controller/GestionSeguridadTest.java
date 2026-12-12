@@ -75,7 +75,7 @@ class GestionSeguridadTest {
     void adminCreaVendedorYRecibe201() throws Exception {
         when(usuarioService.crearVendedor(any(UsuarioRequest.class))).thenReturn(new UsuarioResponse(
                 8L, "123456785", "Luis", "Soto", "luis@correo.cl", LocalDate.of(1990, 5, 20),
-                "Calle 1", "+56912345678", true, "VENDEDOR", "Santiago", "Metropolitana"));
+                "Calle 1", "+56912345678", true, "VENDEDOR", "Santiago", "Metropolitana", 13101, 13, java.time.LocalDateTime.of(2026, 1, 1, 0, 0)));
 
         mockMvc.perform(post("/api/v1/usuarios/vendedores").with(user("admin@correo.cl").roles("ADMINISTRADOR"))
                         .contentType(MediaType.APPLICATION_JSON).content(JSON_VENDEDOR))
@@ -103,7 +103,7 @@ class GestionSeguridadTest {
     void cualquierUsuarioConSesionPuedeEditarSuPerfil() throws Exception {
         when(usuarioService.actualizarPerfil(any(), any())).thenReturn(new UsuarioResponse(
                 8L, "123456785", "Luis", "Soto", "luis@correo.cl", LocalDate.of(1990, 5, 20),
-                "Calle 1", "+56912345678", true, "CLIENTE", "Santiago", "Metropolitana"));
+                "Calle 1", "+56912345678", true, "CLIENTE", "Santiago", "Metropolitana", 13101, 13, java.time.LocalDateTime.of(2026, 1, 1, 0, 0)));
 
         for (String rol : new String[]{"CLIENTE", "VENDEDOR", "ADMINISTRADOR"}) {
             mockMvc.perform(put("/api/v1/usuarios/me").with(user("usuario@correo.cl").roles(rol))
