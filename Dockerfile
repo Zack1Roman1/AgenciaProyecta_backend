@@ -11,8 +11,8 @@ COPY mvnw pom.xml ./
 RUN sed -i 's/\r$//' mvnw && chmod +x mvnw
 
 COPY src ./src
-RUN --mount=type=cache,target=/root/.m2 \
-    --mount=type=cache,target=/build/target \
+RUN --mount=type=cache,id=s/1ae94147-b3c7-4f27-a48a-3718aa852539-maven-cache,target=/root/.m2 \
+    --mount=type=cache,id=s/1ae94147-b3c7-4f27-a48a-3718aa852539-maven-target,target=/build/target \
     ./mvnw -B -q package -DskipTests && \
     cp target/AgenciaProyecta-*.jar /build/app.jar
 
