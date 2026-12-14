@@ -63,13 +63,11 @@ En **backend → Variables**, agrega las siguientes. Las referencias
 | `GOOGLE_CLIENT_ID` | Client ID público de Google Cloud (termina en `.apps.googleusercontent.com`) |
 | `CORS_ORIGINS` | Dominio del frontend, por ejemplo `https://agenciaproyecta.cl` |
 | `UPLOADS_DIR` | `/app/uploads` |
-| `MAIL_HOST` | Host SMTP del proveedor (por ejemplo `smtp-relay.brevo.com`) |
-| `MAIL_PORT` | `587` para STARTTLS |
-| `MAIL_USER` | Usuario SMTP |
-| `MAIL_PASSWORD` | Clave o app password del SMTP |
-| `MAIL_SMTP_AUTH` | `true` |
-| `MAIL_STARTTLS` | `true` |
-| `MAIL_FROM` | Remitente autorizado, por ejemplo `no-responder@agenciaproyecta.cl` |
+| `MAIL_PROVIDER` | `mailgun` (API HTTPS). Railway Free/Trial/Hobby bloquea el SMTP saliente; usa `smtp` solo en Pro |
+| `MAILGUN_API_KEY` | Sending key del dominio (Mailgun → Domain settings → Sending keys) |
+| `MAILGUN_DOMAIN` | Dominio de Mailgun (el sandbox `sandboxXXXX.mailgun.org` o uno propio verificado) |
+| `MAILGUN_BASE_URL` | `https://api.mailgun.net` (región EU: `https://api.eu.mailgun.net`) |
+| `MAIL_FROM` | Remitente del dominio de Mailgun (en el sandbox: `postmaster@sandboxXXXX.mailgun.org`) |
 | `MAIL_FROM_NAME` | `Agencia Proyecta` |
 | `ADMIN_EMAIL` | Correo del administrador inicial |
 | `ADMIN_PASSWORD` | Clave real de 8 a 72 caracteres |
@@ -110,7 +108,7 @@ Notas:
 - Si el frontend aún no tiene dominio, usa el que Railway genere para el
   servicio web y actualiza `CORS_ORIGINS` después.
 - `GOOGLE_CLIENT_ID` es obligatoria: sin ella la app no arranca.
-- En producción no uses Mailpit. Configura un SMTP real; si el envío falla, el
+- En producción no uses Mailpit. Configura `MAIL_PROVIDER=mailgun`; si el envío falla, el
   pedido se crea igual y la boleta puede reenviarse.
 - Mercado Pago: en `simulado` funciona sin credenciales (flujo local/demo). En
   `sandbox`/`produccion` debes definir access token, webhook secret y
@@ -220,8 +218,8 @@ política de reinicio.
 | `CORS` bloquea al frontend | Origen distinto al declarado | Actualiza `CORS_ORIGINS` con el dominio exacto (esquema incluido) |
 | `403` al login con Google | Origen del frontend no autorizado | Agrégalo en Google Cloud y revisa `CORS_ORIGINS` |
 | `409` al login con Google | El correo ya existe con contraseña | Inicia sesión con contraseña y usa `/auth/google/vincular` |
-| El pedido se crea pero no llega la boleta | SMTP mal configurado | Revisa `MAIL_*`, los logs y reenvía con `POST /api/v1/pedidos/{id}/boleta` |
-| `502` al reenviar la boleta | El SMTP rechazó el envío | Verifica credenciales, puerto y que `MAIL_FROM` esté autorizado |
+| El pedido se crea pero no llega la boleta | Mailgun mal configurado o SMTP bloqueado | Revisa `MAIL_PROVIDER`, `MAILGUN_*`, los logs (el cuerpo de la respuesta de Mailgun explica el motivo) y reenvía con `POST /api/v1/pedidos/{id}/boleta` |
+| `502` al reenviar la boleta | Mailgun rechazó el envío | Verifica la sending key, el dominio, que `MAIL_FROM` sea del dominio y, en el sandbox, que el destinatario esté autorizado |
 
 ## Alternativa por CLI
 

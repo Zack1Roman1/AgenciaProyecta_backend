@@ -2,37 +2,29 @@ package cl.agenciaproyecta.api.service;
 
 import cl.agenciaproyecta.api.dto.BoletaPedido;
 import cl.agenciaproyecta.api.entity.EstadoPedido;
-import jakarta.mail.Session;
-import jakarta.mail.internet.MimeMessage;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Properties;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 class BoletaEmailServiceTest {
 
-    private final JavaMailSender mailSender = mock(JavaMailSender.class);
+    private final EnvioCorreo envioCorreo = mock(EnvioCorreo.class);
     private BoletaEmailService service;
 
     @BeforeEach
     void setUp() {
-        service = new BoletaEmailService(mailSender);
+        service = new BoletaEmailService(envioCorreo);
         ReflectionTestUtils.setField(service, "remitente", "no-responder@agenciaproyecta.cl");
         ReflectionTestUtils.setField(service, "nombreRemitente", "Agencia Proyecta");
-        when(mailSender.createMimeMessage())
-                .thenAnswer(inv -> new MimeMessage(Session.getInstance(new Properties())));
     }
 
     private static BoletaPedido boleta() {
@@ -45,16 +37,19 @@ class BoletaEmailServiceTest {
     }
 
     @Test
-    void armaYEnviaElMensajeMultipartSinLanzarExcepcion() throws Exception {
-        assertThatCode(() -> service.enviar(boleta())).doesNotThrowAnyException();
+    void armaElCorreoYLoEntregaAlProveedor() {
+        service.enviar(boleta());
 
-        ArgumentCaptor<MimeMessage> captor = ArgumentCaptor.forClass(MimeMessage.class);
-        verify(mailSender).send(captor.capture());
-        MimeMessage mensaje = captor.getValue();
-        mensaje.saveChanges();
+        ArgumentCaptor<CorreoSaliente> captor = ArgumentCaptor.forClass(CorreoSaliente.class);
+        verify(envioCorreo).enviar(captor.capture());
+        CorreoSaliente correo = captor.getValue();
 
-        assertThat(mensaje.getSubject()).contains("#7");
-        assertThat(mensaje.getAllRecipients()[0].toString()).isEqualTo("ana@correo.cl");
-        assertThat(mensaje.getContentType()).startsWith("multipart/");
+        assertThat(correo.asunto()).contains("#7");
+        assertThat(correo.para()).isEqualTo("ana@correo.cl");
+        assertThat(correo.remitente()).isEqualTo("no-responder@agenciaproyecta.cl");
+        assertThat(correo.nombreRemitente()).isEqualTo("Agencia Proyecta");
+        assertThat(correo.texto()).contains("212 SEXY");
+        // El HTML escapa los datos del cliente.
+        assertThat(correo.html()).contains("Calle 1 &lt;b&gt;").doesNotContain("Calle 1 <b>");
     }
 }

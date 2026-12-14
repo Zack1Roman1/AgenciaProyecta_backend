@@ -1,15 +1,9 @@
 package cl.agenciaproyecta.api.service;
 
 import cl.agenciaproyecta.api.dto.BoletaPedido;
-import cl.agenciaproyecta.api.exception.CorreoNoEnviadoException;
-import jakarta.mail.MessagingException;
-import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.MailException;
-import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 import org.springframework.web.util.HtmlUtils;
 
@@ -27,7 +21,7 @@ public class BoletaEmailService {
     private static final Locale LOCALE_CL = Locale.of("es", "CL");
     private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm");
 
-    private final JavaMailSender mailSender;
+    private final EnvioCorreo envioCorreo;
 
     @Value("${app.correo.remitente}")
     private String remitente;
@@ -36,22 +30,14 @@ public class BoletaEmailService {
     private String nombreRemitente;
 
     public void enviar(BoletaPedido boleta) {
-        try {
-            MimeMessage mensaje = mailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(mensaje, true, "UTF-8");  // multipart: texto plano + HTML
-
-            helper.setFrom(remitente, nombreRemitente);
-            helper.setTo(boleta.correoContacto());
-            helper.setSubject("Boleta del pedido #" + boleta.pedidoId() + " · Agencia Proyecta");
-            helper.setText(textoPlano(boleta), textoHtml(boleta));
-
-            mailSender.send(mensaje);
-            log.info("Boleta del pedido {} enviada a {}", boleta.pedidoId(), boleta.correoContacto());
-        } catch (MessagingException | MailException | java.io.UnsupportedEncodingException e) {
-            log.error("No se pudo enviar la boleta del pedido {} a {}",
-                    boleta.pedidoId(), boleta.correoContacto(), e);
-            throw new CorreoNoEnviadoException(boleta.correoContacto(), e);
-        }
+        envioCorreo.enviar(new CorreoSaliente(
+                remitente,
+                nombreRemitente,
+                boleta.correoContacto(),
+                "Boleta del pedido #" + boleta.pedidoId() + " · Agencia Proyecta",
+                textoPlano(boleta),
+                textoHtml(boleta)));
+        log.info("Boleta del pedido {} enviada a {}", boleta.pedidoId(), boleta.correoContacto());
     }
 
     private String textoPlano(BoletaPedido boleta) {

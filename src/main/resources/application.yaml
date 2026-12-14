@@ -111,5 +111,12 @@ app:
   uploads:
     directorio: ${UPLOADS_DIR:./uploads}
   correo:
+    # smtp = servidor SMTP (Mailpit en local) | mailgun = API HTTPS de Mailgun (necesaria en Railway Free/Hobby)
+    proveedor: ${MAIL_PROVIDER:smtp}
     remitente: ${MAIL_FROM:no-responder@agenciaproyecta.cl}
     nombre-remitente: ${MAIL_FROM_NAME:Agencia Proyecta}
+    mailgun:
+      api-key: ${MAILGUN_API_KEY:}
+      dominio: ${MAILGUN_DOMAIN:}
+      # Región EU: https://api.eu.mailgun.net
+      url-base: ${MAILGUN_BASE_URL:https://api.mailgun.net}
