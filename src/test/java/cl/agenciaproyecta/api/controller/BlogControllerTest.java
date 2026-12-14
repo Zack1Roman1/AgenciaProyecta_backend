@@ -247,7 +247,7 @@ class BlogControllerTest {
         when(blogService.asignarImagenPrincipal(eq(1L), eq(7L), any())).thenReturn(respuestaBlog());
 
         mockMvc.perform(post("/api/v1/blogs/1/imagenes/7").with(vendedor()))
-                .andExpect(status().isOk());
+                .andExpect(status().isCreated());
         mockMvc.perform(put("/api/v1/blogs/1/imagen-principal/7").with(vendedor()))
                 .andExpect(status().isOk());
     }
