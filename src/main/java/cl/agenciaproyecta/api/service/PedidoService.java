@@ -21,7 +21,6 @@ import cl.agenciaproyecta.api.entity.Pedido;
 import cl.agenciaproyecta.api.entity.PedidoItem;
 import cl.agenciaproyecta.api.entity.Perfume;
 import cl.agenciaproyecta.api.entity.Usuario;
-import cl.agenciaproyecta.api.event.PedidoCreadoEvent;
 import cl.agenciaproyecta.api.exception.RecursoNoEncontradoException;
 import cl.agenciaproyecta.api.exception.ReglaNegocioException;
 import cl.agenciaproyecta.api.repository.ComunaRepository;
@@ -31,7 +30,6 @@ import cl.agenciaproyecta.api.repository.PedidoRepository;
 import cl.agenciaproyecta.api.repository.PerfumeRepository;
 import cl.agenciaproyecta.api.repository.UsuarioRepository;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.AccessDeniedException;
@@ -59,7 +57,6 @@ public class PedidoService {
     private final ComunaRepository comunaRepository;
     private final PagoRepository pagoRepository;
     private final MarcaRepository marcaRepository;
-    private final ApplicationEventPublisher eventPublisher;
     private final BoletaEmailService boletaEmailService;
     private final StockService stockService;
     private final BigDecimal costoEnvio;
@@ -71,7 +68,6 @@ public class PedidoService {
                          ComunaRepository comunaRepository,
                          PagoRepository pagoRepository,
                          MarcaRepository marcaRepository,
-                         ApplicationEventPublisher eventPublisher,
                          BoletaEmailService boletaEmailService,
                          StockService stockService,
                          @Value("${tienda.envio.costo:4990}") BigDecimal costoEnvio,
@@ -82,7 +78,6 @@ public class PedidoService {
         this.comunaRepository = comunaRepository;
         this.pagoRepository = pagoRepository;
         this.marcaRepository = marcaRepository;
-        this.eventPublisher = eventPublisher;
         this.boletaEmailService = boletaEmailService;
         this.stockService = stockService;
         this.costoEnvio = costoEnvio;
@@ -135,7 +130,6 @@ public class PedidoService {
         Pedido guardado = pedidoRepository.save(pedido);
         guardado.setNumero(10000L + guardado.getId());
         guardado = pedidoRepository.save(guardado);
-        eventPublisher.publishEvent(new PedidoCreadoEvent(construirBoleta(guardado, comuna)));
         return new PedidoCreadoResponse(
                 guardado.getId(),
                 guardado.getNumero(),
@@ -273,6 +267,7 @@ public class PedidoService {
     public BoletaEnviadaResponse reenviarBoleta(Long id) {
         BoletaPedido boleta = armarBoleta(id);
         boletaEmailService.enviar(boleta);
+        pedidoRepository.marcarBoletaEnviada(id, LocalDateTime.now());
         return new BoletaEnviadaResponse(id, boleta.correoContacto(), "Boleta reenviada");
     }
 

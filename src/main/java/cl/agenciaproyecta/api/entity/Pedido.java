@@ -72,6 +72,10 @@ public class Pedido {
     @Column(name = "comuna_id", nullable = false)
     private Integer comunaId;
 
+    /** Momento en que se envió la boleta por correo; NULL = aún no enviada (evita envíos duplicados). */
+    @Column(name = "boleta_enviada_at")
+    private LocalDateTime boletaEnviadaAt;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 

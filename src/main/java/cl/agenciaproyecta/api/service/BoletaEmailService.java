@@ -38,7 +38,7 @@ public class BoletaEmailService {
     public void enviar(BoletaPedido boleta) {
         try {
             MimeMessage mensaje = mailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(mensaje, "UTF-8");
+            MimeMessageHelper helper = new MimeMessageHelper(mensaje, true, "UTF-8");  // multipart: texto plano + HTML
 
             helper.setFrom(remitente, nombreRemitente);
             helper.setTo(boleta.correoContacto());

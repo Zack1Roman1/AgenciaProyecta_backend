@@ -3,6 +3,7 @@ package cl.agenciaproyecta.api.config;
 import cl.agenciaproyecta.api.util.ValidadorClaves;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
@@ -15,6 +16,7 @@ import java.nio.charset.StandardCharsets;
  */
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class ConfiguracionValidator {
 
     private static final int BYTES_MINIMOS_JWT = 32;
@@ -46,6 +48,18 @@ public class ConfiguracionValidator {
         if (!StringUtils.hasText(googleClientId)) {
             throw new IllegalStateException(
                     "GOOGLE_CLIENT_ID es obligatoria para verificar el login con Google");
+        }
+
+        avisarSiElCorreoNoEstaConfigurado();
+    }
+
+    /** En producción un SMTP en localhost significa que MAIL_HOST no se definió: las boletas no saldrían. */
+    private void avisarSiElCorreoNoEstaConfigurado() {
+        boolean produccion = java.util.Arrays.asList(environment.getActiveProfiles()).contains("prod");
+        String host = environment.getProperty("spring.mail.host");
+        if (produccion && (!StringUtils.hasText(host) || "localhost".equals(host) || "127.0.0.1".equals(host))) {
+            log.warn("MAIL_HOST no está configurado: en producción las boletas no se podrán enviar por correo "
+                    + "(define MAIL_HOST, MAIL_PORT, MAIL_USER, MAIL_PASSWORD, MAIL_SMTP_AUTH, MAIL_STARTTLS y MAIL_FROM)");
         }
     }
 

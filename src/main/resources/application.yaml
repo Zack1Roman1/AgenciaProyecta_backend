@@ -48,6 +48,10 @@ spring:
           auth: ${MAIL_SMTP_AUTH:false}
           starttls:
             enable: ${MAIL_STARTTLS:false}
+          # Sin esto un SMTP caído deja el hilo de envío colgado indefinidamente.
+          connectiontimeout: 10000
+          timeout: 10000
+          writetimeout: 10000
 
 google:
   # Client ID público de Google Cloud. El Client Secret no se usa en este flujo.

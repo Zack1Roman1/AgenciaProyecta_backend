@@ -53,12 +53,12 @@ public class PedidoController {
 
     @PostMapping
     @SecurityRequirements
-    @Operation(summary = "Crear un pedido y enviar la boleta al correo de contacto",
+    @Operation(summary = "Crear un pedido (la boleta se envía al correo de contacto cuando el pago se aprueba)",
             description = "Checkout para invitados y clientes. El correo de la boleta es el "
                     + "correoContacto del body, no el de la cuenta. No descuenta stock: "
                     + "la regla del proyecto indica descontarlo al aprobar el pago.")
     @ApiResponses({
-            @ApiResponse(responseCode = "201", description = "Pedido creado; la boleta se envía después del commit"),
+            @ApiResponse(responseCode = "201", description = "Pedido creado; la boleta se envía cuando el pago queda aprobado"),
             @ApiResponse(responseCode = "400", description = "Datos inválidos"),
             @ApiResponse(responseCode = "404", description = "Perfume o comuna inexistente"),
             @ApiResponse(responseCode = "409", description = "Perfume no disponible o sin stock")

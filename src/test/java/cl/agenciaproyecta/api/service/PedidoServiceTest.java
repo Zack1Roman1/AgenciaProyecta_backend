@@ -9,7 +9,6 @@ import cl.agenciaproyecta.api.entity.EstadoPedido;
 import cl.agenciaproyecta.api.entity.Pedido;
 import cl.agenciaproyecta.api.entity.Perfume;
 import cl.agenciaproyecta.api.entity.Region;
-import cl.agenciaproyecta.api.event.PedidoCreadoEvent;
 import cl.agenciaproyecta.api.exception.RecursoNoEncontradoException;
 import cl.agenciaproyecta.api.exception.ReglaNegocioException;
 import cl.agenciaproyecta.api.repository.ComunaRepository;
@@ -24,7 +23,6 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.context.ApplicationEventPublisher;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -34,6 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -56,8 +55,6 @@ class PedidoServiceTest {
     @Mock
     private BoletaEmailService boletaEmailService;
     @Mock
-    private ApplicationEventPublisher eventPublisher;
-    @Mock
     private StockService stockService;
 
     private PedidoService service;
@@ -71,7 +68,6 @@ class PedidoServiceTest {
                 comunaRepository,
                 pagoRepository,
                 marcaRepository,
-                eventPublisher,
                 boletaEmailService,
                 stockService,
                 new BigDecimal("4990"),
@@ -141,11 +137,8 @@ class PedidoServiceTest {
         assertEquals(new BigDecimal("39980.00"), guardado.getItems().get(0).getSubtotal());
         assertEquals(10010L, guardado.getNumero());
 
-        ArgumentCaptor<PedidoCreadoEvent> evento = ArgumentCaptor.forClass(PedidoCreadoEvent.class);
-        verify(eventPublisher).publishEvent(evento.capture());
-        assertEquals("ana@correo.cl", evento.getValue().boleta().correoContacto());
-        assertEquals("Santiago", evento.getValue().boleta().comuna());
-        assertEquals(new BigDecimal("4990"), evento.getValue().boleta().envio());
+        // La boleta no sale al crear el pedido: se envía cuando el pago queda aprobado.
+        verify(boletaEmailService, never()).enviar(any());
 
         // La regla del proyecto descuenta stock al aprobar el pago, no al crear el pedido.
         verify(perfumeRepository, never()).save(any());
@@ -220,5 +213,6 @@ class PedidoServiceTest {
         assertEquals("ana@correo.cl", respuesta.correo());
         assertFalse(respuesta.mensaje().isBlank());
         verify(boletaEmailService).enviar(any());
+        verify(pedidoRepository).marcarBoletaEnviada(eq(10L), any());
     }
 }

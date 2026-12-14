@@ -145,6 +145,55 @@ class PagoControllerTest {
     }
 
     @Test
+    void webhookSinFirmaPeroConPagoSeVerificaContraLaApiYResponde200() throws Exception {
+        when(pagoService.procesarNotificacionDePago("777")).thenReturn(new WebhookRespuesta(true, "aprobado"));
+
+        mockMvc.perform(post("/api/v1/pagos/webhook?data.id=777&type=payment")
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.procesado").value(true));
+
+        verify(firmaValidator, never()).validar(any(), any(), any());
+    }
+
+    @Test
+    void webhookIpnAntiguoConTopicEIdSeProcesaSinFirma() throws Exception {
+        when(pagoService.procesarNotificacionDePago("888")).thenReturn(new WebhookRespuesta(false, "sin cambios"));
+
+        mockMvc.perform(post("/api/v1/pagos/webhook?topic=payment&id=888"))
+                .andExpect(status().isOk());
+
+        verify(pagoService).procesarNotificacionDePago("888");
+    }
+
+    @Test
+    void webhookMerchantOrderSinFirmaNiIdSeIgnoraConLos200() throws Exception {
+        mockMvc.perform(post("/api/v1/pagos/webhook?topic=merchant_order&id=99"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.procesado").value(false));
+
+        verify(pagoService, never()).procesarNotificacionDePago(any());
+    }
+
+    @Test
+    void webhookDePagoSinIdEs400() throws Exception {
+        mockMvc.perform(post("/api/v1/pagos/webhook?type=payment")
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void webhookResuelveElTipoDesdeElActionDelCuerpo() throws Exception {
+        when(pagoService.procesarNotificacionDePago("42")).thenReturn(new WebhookRespuesta(true, "aprobado"));
+
+        mockMvc.perform(post("/api/v1/pagos/webhook")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"action\":\"payment.updated\",\"data\":{\"id\":42}}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.procesado").value(true));
+    }
+
+    @Test
     void resolverSimuladoEsPublicoYDevuelveElPago() throws Exception {
         when(pagoService.resolverSimulado("SIM-1", ResultadoSimulado.aprobado)).thenReturn(pago());
 
