@@ -7,6 +7,7 @@ import cl.agenciaproyecta.api.security.SecurityConfig;
 import cl.agenciaproyecta.api.service.BlogService;
 import cl.agenciaproyecta.api.service.ImagenService;
 import cl.agenciaproyecta.api.service.PedidoService;
+import cl.agenciaproyecta.api.service.PerfumeService;
 import cl.agenciaproyecta.api.service.UsuarioService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,7 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** Reglas de acceso y códigos HTTP de los endpoints de gestión de blogs, imágenes y vendedores. */
-@WebMvcTest({BlogController.class, ImagenController.class, UsuarioController.class})
+@WebMvcTest({BlogController.class, ImagenController.class, PerfumeController.class, UsuarioController.class})
 @Import(SecurityConfig.class)
 class GestionSeguridadTest {
 
@@ -42,6 +43,8 @@ class GestionSeguridadTest {
 
     @MockitoBean
     private BlogService blogService;
+    @MockitoBean
+    private PerfumeService perfumeService;
     @MockitoBean
     private ImagenService imagenService;
     @MockitoBean
@@ -164,6 +167,14 @@ class GestionSeguridadTest {
                 .andExpect(status().isForbidden());
         mockMvc.perform(get("/api/v1/imagenes/7").with(user("c@correo.cl").roles("CLIENTE")))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void portadaYGaleriaDeUnPerfumeSonPublicas() throws Exception {
+        when(imagenService.listarPorPerfume(1L)).thenReturn(java.util.List.of());
+
+        mockMvc.perform(get("/api/v1/perfumes/1/imagen")).andExpect(status().isNoContent());
+        mockMvc.perform(get("/api/v1/perfumes/1/imagenes")).andExpect(status().isOk());
     }
 
     @Test

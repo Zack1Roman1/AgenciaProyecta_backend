@@ -150,7 +150,8 @@ public class SecurityConfig {
                         // Catálogo de perfumes: lectura pública (incluye slug/vista); gestión lectura; escrituras admin y vendedor
                         .requestMatchers(HttpMethod.GET, "/api/v1/perfumes/gestion/**")
                         .hasAnyRole(ROL_ADMINISTRADOR, ROL_VENDEDOR)
-                        .requestMatchers(HttpMethod.GET, "/api/v1/perfumes", "/api/v1/perfumes/*", "/api/v1/perfumes/slug/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/perfumes", "/api/v1/perfumes/*", "/api/v1/perfumes/*/imagen",
+                                "/api/v1/perfumes/*/imagenes", "/api/v1/perfumes/slug/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/perfumes/slug/*/vista").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/perfumes/**").hasRole(ROL_ADMINISTRADOR)
                         .requestMatchers(HttpMethod.PUT, "/api/v1/perfumes/**").hasRole(ROL_ADMINISTRADOR)
