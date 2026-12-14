@@ -123,7 +123,7 @@ public class SecurityConfig {
                         // Usuarios: solo administrador (4.8)
                         .requestMatchers("/api/v1/usuarios/**").hasRole(ROL_ADMINISTRADOR)
 
-                        // Blogs: lectura pública limitada; gestión lectura admin/vendedor; escrituras admin
+                        // Blogs: lectura pública limitada; gestión y escrituras para administrador y vendedor
                         .requestMatchers(HttpMethod.GET, "/api/v1/blogs/gestion/**")
                         .hasAnyRole(ROL_ADMINISTRADOR, ROL_VENDEDOR)
                         .requestMatchers(HttpMethod.GET,
@@ -131,12 +131,12 @@ public class SecurityConfig {
                                 "/api/v1/blogs/*",
                                 "/api/v1/blogs/*/imagen",
                                 "/api/v1/blogs/*/imagenes").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/v1/blogs/**").hasRole(ROL_ADMINISTRADOR)
-                        .requestMatchers(HttpMethod.PUT, "/api/v1/blogs/**").hasRole(ROL_ADMINISTRADOR)
-                        .requestMatchers(HttpMethod.PATCH, "/api/v1/blogs/**").hasRole(ROL_ADMINISTRADOR)
-                        .requestMatchers(HttpMethod.DELETE, "/api/v1/blogs/**").hasRole(ROL_ADMINISTRADOR)
+                        .requestMatchers(HttpMethod.POST, "/api/v1/blogs/**").hasAnyRole(ROL_ADMINISTRADOR, ROL_VENDEDOR)
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/blogs/**").hasAnyRole(ROL_ADMINISTRADOR, ROL_VENDEDOR)
+                        .requestMatchers(HttpMethod.PATCH, "/api/v1/blogs/**").hasAnyRole(ROL_ADMINISTRADOR, ROL_VENDEDOR)
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/blogs/**").hasAnyRole(ROL_ADMINISTRADOR, ROL_VENDEDOR)
 
-                        // Imágenes: metadatos para personal; archivos públicos; escrituras admin
+                        // Imágenes: metadatos para personal; archivos públicos; escrituras admin y vendedor
                         .requestMatchers(HttpMethod.GET, "/api/v1/imagenes/**")
                         .hasAnyRole(ROL_ADMINISTRADOR, ROL_VENDEDOR)
                         .requestMatchers(HttpMethod.GET, "/uploads/**").permitAll()
@@ -147,7 +147,7 @@ public class SecurityConfig {
                         // Dashboard: solo administrador (4.8)
                         .requestMatchers(HttpMethod.GET, "/api/v1/dashboard/**").hasRole(ROL_ADMINISTRADOR)
 
-                        // Catálogo de perfumes: lectura pública (incluye slug/vista); gestión lectura; escrituras admin
+                        // Catálogo de perfumes: lectura pública (incluye slug/vista); gestión lectura; escrituras admin y vendedor
                         .requestMatchers(HttpMethod.GET, "/api/v1/perfumes/gestion/**")
                         .hasAnyRole(ROL_ADMINISTRADOR, ROL_VENDEDOR)
                         .requestMatchers(HttpMethod.GET, "/api/v1/perfumes", "/api/v1/perfumes/*", "/api/v1/perfumes/slug/**").permitAll()

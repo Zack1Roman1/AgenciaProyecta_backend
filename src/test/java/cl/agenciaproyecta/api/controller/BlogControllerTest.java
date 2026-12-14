@@ -211,11 +211,23 @@ class BlogControllerTest {
     }
 
     @Test
-    void subirImagenComoVendedorDevuelve403() throws Exception {
+    void vendedorPuedeSubirImagenALaGaleria() throws Exception {
+        MockMultipartFile archivo = new MockMultipartFile("archivo", "a.jpg",
+                "image/jpeg", new byte[]{1});
+        when(imagenService.subirYAgregarABlog(eq(1L), any(MultipartFile.class), any()))
+                .thenReturn(new ImagenResponse(7L, "/uploads/blog/a.jpg", null, List.of()));
+
+        mockMvc.perform(multipart("/api/v1/blogs/1/imagenes").file(archivo).with(vendedor()))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    void clienteNoPuedeSubirImagenes() throws Exception {
         MockMultipartFile archivo = new MockMultipartFile("archivo", "a.jpg",
                 "image/jpeg", new byte[]{1});
 
-        mockMvc.perform(multipart("/api/v1/blogs/1/imagenes").file(archivo).with(vendedor()))
+        mockMvc.perform(multipart("/api/v1/blogs/1/imagenes").file(archivo)
+                        .with(user("c@correo.cl").roles("CLIENTE")))
                 .andExpect(status().isForbidden());
     }
 
@@ -229,14 +241,21 @@ class BlogControllerTest {
     }
 
     @Test
-    void agregarImagenExistenteComoVendedorDevuelve403() throws Exception {
+    void vendedorPuedeAgregarImagenExistenteYCambiarPortada() throws Exception {
+        when(imagenService.agregarExistenteABlog(eq(1L), eq(7L), any()))
+                .thenReturn(new ImagenResponse(7L, "/uploads/blog/a.jpg", null, List.of()));
+        when(blogService.asignarImagenPrincipal(eq(1L), eq(7L), any())).thenReturn(respuestaBlog());
+
         mockMvc.perform(post("/api/v1/blogs/1/imagenes/7").with(vendedor()))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isOk());
+        mockMvc.perform(put("/api/v1/blogs/1/imagen-principal/7").with(vendedor()))
+                .andExpect(status().isOk());
     }
 
     @Test
-    void cambiarPortadaComoVendedorDevuelve403() throws Exception {
-        mockMvc.perform(put("/api/v1/blogs/1/imagen-principal/7").with(vendedor()))
-                .andExpect(status().isForbidden());
+    void clienteNoPuedeAgregarImagenNiCambiarPortada() throws Exception {
+        RequestPostProcessor cliente = user("c@correo.cl").roles("CLIENTE");
+        mockMvc.perform(post("/api/v1/blogs/1/imagenes/7").with(cliente)).andExpect(status().isForbidden());
+        mockMvc.perform(put("/api/v1/blogs/1/imagen-principal/7").with(cliente)).andExpect(status().isForbidden());
     }
 }

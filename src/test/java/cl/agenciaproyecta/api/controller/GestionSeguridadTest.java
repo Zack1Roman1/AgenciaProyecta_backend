@@ -113,9 +113,9 @@ class GestionSeguridadTest {
     }
 
     @Test
-    void vendedorNoPuedeBorrarBlog() throws Exception {
+    void vendedorPuedeBorrarBlog() throws Exception {
         mockMvc.perform(delete("/api/v1/blogs/1").with(user("ana@correo.cl").roles("VENDEDOR")))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isNoContent());
     }
 
     @Test
@@ -132,9 +132,11 @@ class GestionSeguridadTest {
     }
 
     @Test
-    void vendedorNoPuedeDesactivarNiActivarBlogs() throws Exception {
+    void vendedorPuedeDesactivarYActivarBlogs() throws Exception {
         mockMvc.perform(patch("/api/v1/blogs/1/desactivar").with(user("ana@correo.cl").roles("VENDEDOR")))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isOk());
+        mockMvc.perform(patch("/api/v1/blogs/1/activar").with(user("ana@correo.cl").roles("VENDEDOR")))
+                .andExpect(status().isOk());
     }
 
     @Test
